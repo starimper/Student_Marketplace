@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #16213A;
+  --chalk: #F4F6FB;
+  --surface: #FFFFFF;
+  --cobalt: #2344D8;
+  --sun: #F5B700;
+  --mint: #1FA67A;
+  --coral: #E5484D;
+  --font-display: 'Bricolage Grotesque', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-chalk text-ink antialiased;
+    font-family: var(--font-body);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(245 183 0 / 0.35);
+  }
+}
+
+@layer components {
+  /* The one loud element of the card: a physical-looking price tag with a hole. */
+  .price-tag {
+    @apply relative inline-flex items-baseline gap-1 rounded-xl py-1.5 pl-7 pr-3.5 font-display text-base font-bold text-ink shadow-sm;
+    background-color: var(--sun);
+  }
+
+  .price-tag::before {
+    content: '';
+    position: absolute;
+    left: 0.6rem;
+    top: 50%;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 9999px;
+    background: rgb(22 33 58 / 0.22);
+    box-shadow: inset 0 0 0 1px rgb(22 33 58 / 0.14);
+    transform: translateY(-50%);
+  }
+
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
