@@ -2,26 +2,23 @@ import React, { FormEvent, useEffect, useRef, useState } from 'react';
 import { Bot, Send, User, Loader2, RotateCcw } from 'lucide-react';
 import { getAccessToken, notifyAuthExpired } from '../../auth/session';
 import { isMockMode } from '../../api';
+import { strings } from '../../i18n/strings';
 
 export type AiMessage = { role: 'user' | 'assistant'; content: string };
 
-const STORAGE_KEY = 'sm_ai_chat';
+const STORAGE_KEY = 'sm_ai_chat_v2';
 const GREETING: AiMessage = {
   role: 'assistant',
-  content:
-    'Привет! Я AI-помощник Student Marketplace. Помогу составить объявление, улучшить описание товара или разобраться с покупкой и продажей.',
+  content: strings.ai.greeting,
 };
 
-const suggestions = [
-  'Помоги написать объявление о продаже ноутбука',
-  'Как сделать описание товара более привлекательным?',
-  'Как безопасно покупать товары у других студентов?',
-];
+const suggestions = strings.ai.suggestions;
 
 function loadHistory(): AiMessage[] {
   try {
+    // Only the conversation is stored; the greeting is always rendered in the current UI language.
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '[]');
-    if (Array.isArray(saved) && saved.length > 0) return saved;
+    if (Array.isArray(saved) && saved.length > 0) return [GREETING, ...saved];
   } catch {
     /* ignore broken storage */
   }
@@ -60,7 +57,7 @@ export const AiChat: React.FC<AiChatProps> = ({ heightClass = 'h-[52vh] min-h-[3
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(1)));
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, loading]);
 
@@ -75,9 +72,7 @@ export const AiChat: React.FC<AiChatProps> = ({ heightClass = 'h-[52vh] min-h-[3
     setLoading(true);
     try {
       if (isMockMode) {
-        throw new Error(
-          'AI-помощник работает только с запущенным backend (локально). В демо-режиме GitHub Pages он недоступен.'
-        );
+        throw new Error(strings.ai.demoUnavailable);
       }
       const token = getAccessToken();
       const response = await fetch(`${backendBase()}/api/ai/chat`, {
@@ -90,18 +85,18 @@ export const AiChat: React.FC<AiChatProps> = ({ heightClass = 'h-[52vh] min-h-[3
       });
       if (response.status === 401) {
         notifyAuthExpired();
-        throw new Error('Сессия истекла. Войдите в аккаунт снова.');
+        throw new Error(strings.ai.sessionExpired);
       }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         if (response.status === 502 && !data.message) {
-          throw new Error('Backend не запущен. Запустите сервер (порт 8080) и попробуйте снова.');
+          throw new Error(strings.ai.backendDown);
         }
-        throw new Error(data.message || data.detail || `Ошибка сервера: ${response.status}`);
+        throw new Error(data.message || data.detail || strings.ai.serverError.replace('{status}', String(response.status)));
       }
       setMessages((prev) => [...prev, { role: 'assistant', content: data.reply }]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось получить ответ. Попробуйте ещё раз.');
+      setError(e instanceof Error ? e.message : strings.ai.failed);
     } finally {
       setLoading(false);
     }
@@ -140,7 +135,7 @@ export const AiChat: React.FC<AiChatProps> = ({ heightClass = 'h-[52vh] min-h-[3
         ))}
         {loading && (
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> AI думает...
+            <Loader2 className="h-4 w-4 animate-spin" /> {strings.ai.thinking}
           </div>
         )}
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -164,7 +159,7 @@ export const AiChat: React.FC<AiChatProps> = ({ heightClass = 'h-[52vh] min-h-[3
           <button
             type="button"
             onClick={reset}
-            title="Новый чат"
+            title={strings.ai.newChat}
             className="rounded-xl border border-slate-200 px-3 text-slate-500 hover:bg-slate-50"
           >
             <RotateCcw size={16} />
@@ -174,7 +169,7 @@ export const AiChat: React.FC<AiChatProps> = ({ heightClass = 'h-[52vh] min-h-[3
           value={input}
           onChange={(e) => setInput(e.target.value)}
           maxLength={2000}
-          placeholder="Напишите свой вопрос..."
+          placeholder={strings.ai.placeholder}
           className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-indigo-500"
         />
         <button
@@ -182,7 +177,7 @@ export const AiChat: React.FC<AiChatProps> = ({ heightClass = 'h-[52vh] min-h-[3
           className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
         >
           <Send size={16} />
-          <span className="hidden sm:inline">Отправить</span>
+          <span className="hidden sm:inline">{strings.ai.send}</span>
         </button>
       </form>
     </div>

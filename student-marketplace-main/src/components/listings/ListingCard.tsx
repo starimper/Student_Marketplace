@@ -1,3 +1,4 @@
+import { strings } from '../../i18n/strings';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
@@ -39,7 +40,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           <SafeImage
             src={coverImage}
             alt={listing.title}
-            fallbackLabel="No photo"
+            fallbackLabel={strings.misc.noPhoto}
             iconClassName="w-9 h-9"
             className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
               isSold ? 'grayscale opacity-75' : ''
@@ -74,8 +75,8 @@ export const ListingCard: React.FC<ListingCardProps> = ({
 
         {/* Sold Overlay Badge */}
         {isSold && (
-          <div className="absolute inset-0 z-[1] bg-ink-950/25 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-            <span className="bg-ink-900 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-md">
+          <div className="absolute inset-0 z-[1] bg-night-950/25 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
+            <span className="bg-night-900 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-md">
               Sold
             </span>
           </div>
@@ -103,7 +104,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
             to={`/seller/${listing.sellerId}`}
             onClick={(e) => e.stopPropagation()}
             className="flex items-center gap-2 truncate hover:text-cobalt-700 transition-colors min-w-0"
-            title="View seller profile & reviews"
+            title={strings.misc.viewSeller}
           >
             {listing.seller?.avatarUrl ? (
               <img

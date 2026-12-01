@@ -1,3 +1,4 @@
+import { categoryLabel, useCategories } from '../hooks/useCategories';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, PlusCircle } from 'lucide-react';
@@ -41,6 +42,7 @@ export const ListingForm: React.FC = () => {
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState<string>('');
   const [category, setCategory] = useState<Category>('textbooks');
+  const categories = useCategories();
   const [condition, setCondition] = useState<Condition>('good');
   const [contact, setContact] = useState('');
   const [images, setImages] = useState<string[]>([]);
@@ -177,20 +179,12 @@ export const ListingForm: React.FC = () => {
   if (isLoadingExisting) {
     return (
       <div className="max-w-2xl mx-auto py-12 text-center">
-        <p className="text-sm text-ink-500 font-medium">Loading listing details...</p>
+        <p className="text-sm text-ink-500 font-medium">{strings.misc.loadingListing}</p>
       </div>
     );
   }
 
-  const categoryOptions = [
-    { value: 'textbooks', label: strings.catalog.categories.textbooks },
-    { value: 'electronics', label: strings.catalog.categories.electronics },
-    { value: 'furniture', label: strings.catalog.categories.furniture },
-    { value: 'clothes', label: strings.catalog.categories.clothes },
-    { value: 'dorm_home', label: strings.catalog.categories.dorm_home },
-    { value: 'sports', label: strings.catalog.categories.sports },
-    { value: 'other', label: strings.catalog.categories.other },
-  ];
+  const categoryOptions = categories.map((c) => ({ value: c.slug, label: categoryLabel(c.slug, c.name) }));
 
   const conditionOptions = [
     { value: 'new', label: `${strings.catalog.conditions.new} (Never opened or used)` },

@@ -10,10 +10,13 @@ import {
   Search,
   MessageSquare,
   Sparkles,
+  PlaySquare,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { strings } from '../../i18n/strings';
 import { getInitials } from '../../utils/format';
+import { PreferencesSwitcher } from './PreferencesSwitcher';
 import { Dropdown } from '../ui/Dropdown';
 import { Button } from '../ui/Button';
 
@@ -32,7 +35,17 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
     navigate('/login');
   };
 
+  const isAdmin = user?.role === 'admin';
   const dropdownItems = [
+    ...(isAdmin
+      ? [
+          {
+            label: strings.admin.title,
+            icon: <ShieldCheck className="w-4 h-4" />,
+            onClick: () => navigate('/admin'),
+          },
+        ]
+      : []),
     {
       label: strings.nav.myListings,
       icon: <Package className="w-4 h-4" />,
@@ -78,13 +91,13 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
                 {strings.appName}
               </span>
               <span className="text-[11px] text-ink-500 font-medium block leading-none">
-                Campus marketplace
+                {strings.nav.tagline}
               </span>
             </div>
           </Link>
 
           {/* Search bar (desktop) */}
-          <div className="hidden md:flex flex-1 max-w-md mx-4">
+          <div className="hidden md:flex flex-1 min-w-0 max-w-md mx-2 lg:mx-4">
             <div className="relative w-full">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-400">
                 <Search className="w-4 h-4" />
@@ -105,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
                   }
                 }}
                 placeholder={strings.nav.searchPlaceholder}
-                aria-label="Search listings"
+                aria-label={strings.nav.searchPlaceholder}
                 className="w-full pl-10 pr-4 py-2 bg-chalk border border-transparent rounded-lg text-sm text-ink-900 placeholder-ink-400 focus:bg-surface focus:border-cobalt-300 focus:ring-2 focus:ring-cobalt-100 transition-all"
               />
             </div>
@@ -113,6 +126,22 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
 
           {/* Right actions */}
           <div className="flex items-center gap-2 sm:gap-3">
+            {/* TikTok-style feed */}
+            <NavLink
+              to="/feed"
+              className={({ isActive }) =>
+                `hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-cobalt-500 ${
+                  isActive
+                    ? 'text-cobalt-700 bg-cobalt-50'
+                    : 'text-ink-600 hover:text-cobalt-700 hover:bg-chalk'
+                }`
+              }
+              title={strings.nav.feed}
+            >
+              <PlaySquare className="w-4 h-4 text-cobalt-500" />
+              <span className="hidden xl:inline">{strings.nav.feed}</span>
+            </NavLink>
+
             <NavLink
               to="/ai"
               className={({ isActive }) =>
@@ -122,11 +151,29 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
                     : 'text-ink-600 hover:text-cobalt-700 hover:bg-chalk'
                 }`
               }
-              title="AI Assistant"
+              title={strings.ai.title}
             >
               <Sparkles className="w-4 h-4 text-cobalt-500" />
-              <span>AI</span>
+              <span className="hidden xl:inline">AI</span>
             </NavLink>
+
+            {/* Only administrators see the link; the server still checks the role on every /api/admin call */}
+            {isAdmin && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-cobalt-500 ${
+                    isActive
+                      ? 'text-white bg-cobalt-600'
+                      : 'text-cobalt-700 bg-cobalt-50 hover:bg-cobalt-100'
+                  }`
+                }
+                title={strings.admin.title}
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span className="hidden lg:inline">{strings.admin.navLink}</span>
+              </NavLink>
+            )}
 
             <NavLink
               to="/reviews"
@@ -137,10 +184,10 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
                     : 'text-ink-600 hover:text-cobalt-700 hover:bg-chalk'
                 }`
               }
-              title="Campus reviews"
+              title={strings.nav.reviews}
             >
               <MessageSquare className="w-4 h-4" />
-              <span>{strings.nav.reviews}</span>
+              <span className="hidden xl:inline">{strings.nav.reviews}</span>
             </NavLink>
 
             <Link to="/listings/new" className="rounded-lg focus-visible:ring-2 focus-visible:ring-cobalt-500">
@@ -168,6 +215,9 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
               <Heart className="w-5 h-5" />
             </NavLink>
 
+            {/* Language (RU / KZ / EN) and dark mode */}
+            <PreferencesSwitcher compact />
+
             {/* User Dropdown */}
             {user ? (
               <Dropdown
@@ -184,7 +234,7 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
                         {getInitials(user.name)}
                       </div>
                     )}
-                    <span className="hidden lg:block text-sm font-semibold text-ink-700 max-w-[120px] truncate">
+                    <span className="hidden xl:block text-sm font-semibold text-ink-700 max-w-[120px] truncate">
                       {user.name}
                     </span>
                   </div>

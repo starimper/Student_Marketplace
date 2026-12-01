@@ -181,14 +181,14 @@ export const SellerProfile: React.FC = () => {
               <span className="block text-lg font-bold text-slate-900">
                 {activeListingsCount}
               </span>
-              <span className="text-xs text-slate-500">Active</span>
+              <span className="text-xs text-slate-500">{strings.misc.active}</span>
             </div>
             <div className="h-8 w-px bg-slate-200" />
             <div className="text-center">
               <span className="block text-lg font-bold text-emerald-600">
                 {soldCount}
               </span>
-              <span className="text-xs text-slate-500">Sold</span>
+              <span className="text-xs text-slate-500">{strings.misc.sold}</span>
             </div>
           </div>
         </div>

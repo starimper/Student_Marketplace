@@ -3,9 +3,6 @@ package com.studentmarketplace.user;
 import com.studentmarketplace.common.Exceptions.BadRequestException;
 import com.studentmarketplace.common.Exceptions.NotFoundException;
 import com.studentmarketplace.common.PageResponse;
-import com.studentmarketplace.config.CacheConfig;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,8 +16,6 @@ public class UserService {
         this.users = users;
     }
 
-    /** /api/users/me is called by the frontend on every page load; the row changes only when the profile is edited. */
-    @Cacheable(CacheConfig.USERS)
     @Transactional(readOnly = true)
     public UserResponse get(Long id) {
         return UserResponse.from(find(id));
@@ -32,7 +27,6 @@ public class UserService {
     }
 
     /** Administrators switch accounts on and off instead of deleting them, so listings and purchases keep their owner. */
-    @CacheEvict(value = {CacheConfig.USERS, CacheConfig.CLIENT_USERS}, allEntries = true)
     @Transactional
     public UserResponse setActive(Long actingAdminId, Long userId, boolean active) {
         if (actingAdminId.equals(userId) && !active) {
@@ -40,6 +34,17 @@ public class UserService {
         }
         User user = find(userId);
         user.setActive(active);
+        return UserResponse.from(user);
+    }
+
+    /** Promote a student to administrator or back. An administrator cannot remove his or her own role. */
+    @Transactional
+    public UserResponse setRole(Long actingAdminId, Long userId, Role role) {
+        if (actingAdminId.equals(userId) && role != Role.ADMIN) {
+            throw new BadRequestException("You cannot remove your own administrator role");
+        }
+        User user = find(userId);
+        user.setRole(role);
         return UserResponse.from(user);
     }
 

@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         '/api': {
-          target: 'http://localhost:8080',
+          // start.sh passes BACKEND_URL when port 8080 is taken by another app.
+          target: process.env.BACKEND_URL || 'http://localhost:8080',
           changeOrigin: true,
         },
       },

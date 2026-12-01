@@ -198,3 +198,22 @@ describe('MockApiClient', () => {
     expect(created.discountPercent).toBe(25);
   });
 });
+
+describe('MockApiClient global search', () => {
+  it('finds listings, sellers and categories with one query', async () => {
+    seedListings([
+      makeListing({ id: 'a', title: 'Physics notes', seller: { id: 's1', name: 'Aruzhan Bekova' }, sellerId: 's1' }),
+      makeListing({ id: 'b', title: 'Desk lamp', category: 'electronics', seller: { id: 's2', name: 'Timur' }, sellerId: 's2' }),
+    ]);
+    const api = new MockApiClient();
+
+    const bySeller = await api.search('aruzhan');
+    expect(bySeller.sellers.map((s) => s.name)).toEqual(['Aruzhan Bekova']);
+    expect(bySeller.listings.map((l) => l.id)).toEqual(['a']);
+
+    const byCategory = await api.search('electron');
+    expect(byCategory.categories.map((c) => c.slug)).toContain('electronics');
+    expect(byCategory.listings.map((l) => l.id)).toEqual(['b']);
+  });
+});
+

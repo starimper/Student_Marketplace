@@ -5,10 +5,9 @@ import com.studentmarketplace.category.CategoryDtos.Response;
 import com.studentmarketplace.common.Exceptions.BadRequestException;
 import com.studentmarketplace.common.Exceptions.ConflictException;
 import com.studentmarketplace.common.Exceptions.NotFoundException;
-import com.studentmarketplace.config.CacheConfig;
+import com.studentmarketplace.listing.ListingRepository;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,23 +17,23 @@ import java.util.Locale;
 @Service
 public class CategoryService {
 
-    static final String CACHE = CacheConfig.CATEGORIES;
+    static final String CACHE = "categories";
 
     private final CategoryRepository categories;
+    private final ListingRepository listings;
 
-    public CategoryService(CategoryRepository categories) {
+    public CategoryService(CategoryRepository categories, ListingRepository listings) {
         this.categories = categories;
+        this.listings = listings;
     }
 
     /** Read on every page of the app and almost never changed, so it is cached until an administrator edits a category. */
-    @Cacheable(value = CACHE, key = "'active'")
+    @Cacheable(CACHE)
     @Transactional(readOnly = true)
     public List<Response> listActive() {
         return categories.findByActiveTrueOrderByNameAsc().stream().map(Response::from).toList();
     }
 
-    /** Administrator screen: the same table without the "active" filter, cached under its own key. */
-    @Cacheable(value = CACHE, key = "'all'")
     @Transactional(readOnly = true)
     public List<Response> listAll() {
         return categories.findAllByOrderByNameAsc().stream().map(Response::from).toList();
@@ -78,11 +77,7 @@ public class CategoryService {
         return slug;
     }
 
-    /** A new name is also shown in the cached categoryName of every listing. */
-    @Caching(evict = {
-            @CacheEvict(value = CACHE, allEntries = true),
-            @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
-    })
+    @CacheEvict(value = CACHE, allEntries = true)
     @Transactional
     public Response update(Long id, Request request) {
         Category category = find(id);
@@ -100,6 +95,18 @@ public class CategoryService {
         Category category = find(id);
         category.setActive(active);
         return Response.from(category);
+    }
+
+    /** Hard delete, allowed only while no listing uses the category (otherwise deactivate it). */
+    @CacheEvict(value = CACHE, allEntries = true)
+    @Transactional
+    public void delete(Long id) {
+        Category category = find(id);
+        if (listings.existsByCategoryId(id)) {
+            throw new ConflictException("Category '" + category.getName()
+                    + "' still has listings. Deactivate it instead of deleting.");
+        }
+        categories.delete(category);
     }
 
     private Category find(Long id) {

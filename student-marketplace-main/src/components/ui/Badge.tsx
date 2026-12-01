@@ -1,3 +1,4 @@
+import { categoryLabel } from '../../hooks/useCategories';
 import React from 'react';
 import { Category, Condition, ListingStatus } from '../../api/types';
 import { strings } from '../../i18n/strings';
@@ -48,7 +49,7 @@ export const Badge: React.FC<BadgeProps> = ({
   } else if (variant === 'status' && status) {
     if (status === 'sold') {
       label = strings.listingDetails.soldBadge;
-      colorClasses = 'bg-ink-800 text-white font-semibold';
+      colorClasses = 'bg-night-800 text-white font-semibold';
     } else if (status === 'reserved') {
       label = strings.listingDetails.reservedBadge;
       colorClasses = 'bg-sun-100 text-sun-800 font-semibold';
@@ -60,7 +61,7 @@ export const Badge: React.FC<BadgeProps> = ({
       colorClasses = 'bg-mint-100 text-mint-800 font-semibold';
     }
   } else if (variant === 'category' && category) {
-    label = strings.catalog.categories[category] || category;
+    label = categoryLabel(category);
     colorClasses = 'bg-cobalt-50 text-cobalt-700 border border-cobalt-100';
   }
 

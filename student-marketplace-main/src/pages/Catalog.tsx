@@ -8,12 +8,14 @@ import { useFavorites } from '../hooks/useFavorites';
 import { strings } from '../i18n/strings';
 import { useDebounce } from '../hooks/useDebounce';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { SearchResultsPanel } from '../components/search/SearchResultsPanel';
 
 interface CatalogProps {
   searchQuery?: string;
+  onSearchChange?: (value: string) => void;
 }
 
-export const Catalog: React.FC<CatalogProps> = ({ searchQuery = '' }) => {
+export const Catalog: React.FC<CatalogProps> = ({ searchQuery = '', onSearchChange }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { favoriteIds, toggleFavorite } = useFavorites();
 
@@ -151,6 +153,17 @@ export const Catalog: React.FC<CatalogProps> = ({ searchQuery = '' }) => {
         totalResults={total}
       />
 
+      {/* Global search: matching sellers and categories, then the listings below */}
+      <SearchResultsPanel
+        q={searchParams.get('q') || ''}
+        onPickCategory={(slug) => {
+          onSearchChange?.('');
+          const next = new URLSearchParams();
+          next.set('category', slug);
+          setSearchParams(next, { replace: true });
+        }}
+      />
+
       {/* Error state */}
       {error && (
         <div className="my-8 p-6 bg-red-50 rounded-2xl border border-red-200 text-center flex flex-col items-center">
@@ -191,7 +204,7 @@ export const Catalog: React.FC<CatalogProps> = ({ searchQuery = '' }) => {
                 isLoading={isLoadingMore}
                 className="bg-white shadow-xs px-8"
               >
-                {strings.catalog.loadMore} ({listings.length} of {total})
+                {strings.catalog.loadMore} ({listings.length} / {total})
               </Button>
             </div>
           )}

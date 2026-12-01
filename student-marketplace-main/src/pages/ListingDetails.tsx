@@ -275,7 +275,7 @@ export const ListingDetails: React.FC = () => {
 
           {/* Description */}
           <div className="border-t border-ink-100 pt-4">
-            <h3 className="text-xs font-semibold text-ink-500 mb-2">Description</h3>
+            <h3 className="text-xs font-semibold text-ink-500 mb-2">{strings.misc.description}</h3>
             <p className="text-sm text-ink-700 whitespace-pre-line leading-relaxed">
               {listing.description}
             </p>
@@ -321,7 +321,7 @@ export const ListingDetails: React.FC = () => {
                   <span className="font-semibold text-sm text-ink-900 truncate group-hover:text-cobalt-700 transition-colors">
                     {listing.seller?.name || 'Student Seller'}
                   </span>
-                  <span title="Verified University Student">
+                  <span title={strings.misc.verifiedStudent}>
                     <ShieldCheck className="w-4 h-4 text-mint-500 shrink-0" />
                   </span>
                 </div>
@@ -463,7 +463,7 @@ export const ListingDetails: React.FC = () => {
                       />
                     }
                   >
-                    {isFav ? 'Saved' : 'Save'}
+                    {isFav ? strings.feed.saved : strings.feed.save}
                   </Button>
 
                   <Button

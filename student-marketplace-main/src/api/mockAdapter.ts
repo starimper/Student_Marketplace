@@ -12,7 +12,13 @@ import {
   SellerProfile,
   UpdateListingInput,
   User,
+  AdminApi,
+  CategoryInfo,
+  KnownCategory,
+  SearchResult,
+  SellerHit,
 } from './types';
+import { strings } from '../i18n/strings';
 import { DEMO_USER, SEED_LISTINGS, SEED_USERS } from './seed';
 import { computeSellerStats, sanitizeText } from '../utils/reviews';
 import { almatyToday, resolvePrice } from '../utils/pricing';
@@ -168,7 +174,79 @@ function saveStoredReviews(reviews: Review[]): void {
   }
 }
 
+const KNOWN_CATEGORIES: KnownCategory[] = [
+  'textbooks',
+  'electronics',
+  'furniture',
+  'clothes',
+  'dorm_home',
+  'sports',
+  'other',
+];
+
+function categoryLabelOf(slug: string): string {
+  return (strings.catalog.categories as Record<string, string>)[slug] || slug;
+}
+
+/** The admin panel needs the real Spring Boot backend: roles are checked by the server. */
+function backendOnly(): Promise<never> {
+  return Promise.reject(new Error(strings.admin.backendOnly));
+}
+
 export class MockApiClient implements ApiClient {
+  admin: AdminApi = {
+    summary: backendOnly,
+    users: backendOnly,
+    setUserActive: backendOnly,
+    setUserRole: backendOnly,
+    categories: backendOnly,
+    createCategory: backendOnly,
+    updateCategory: backendOnly,
+    setCategoryActive: backendOnly,
+    deleteCategory: backendOnly,
+    listings: backendOnly,
+    setListingStatus: backendOnly,
+    deleteListing: backendOnly,
+  };
+
+  async getCategories(): Promise<CategoryInfo[]> {
+    return KNOWN_CATEGORIES.map((slug) => ({ slug, name: categoryLabelOf(slug) }));
+  }
+
+  async search(q: string): Promise<SearchResult> {
+    const query = q.trim();
+    const lower = query.toLowerCase();
+    if (!lower) return { q: query, listings: [], listingsTotal: 0, sellers: [], categories: [] };
+    const page = await this.getListings({ q: query, pageSize: 8 });
+    const all = getStoredListings().filter((l) => l.status === 'active');
+    const sellers = new Map<string, SellerHit>();
+    for (const l of all) {
+      const name = l.seller?.name || '';
+      const matches =
+        name.toLowerCase().includes(lower) || (l.seller?.faculty || '').toLowerCase().includes(lower);
+      if (!matches) continue;
+      const hit = sellers.get(l.sellerId) || {
+        id: l.sellerId,
+        name,
+        faculty: l.seller?.faculty,
+        avatarUrl: l.seller?.avatarUrl,
+        activeListings: 0,
+      };
+      hit.activeListings += 1;
+      sellers.set(l.sellerId, hit);
+    }
+    const categories = KNOWN_CATEGORIES.filter(
+      (slug) => slug.includes(lower) || categoryLabelOf(slug).toLowerCase().includes(lower)
+    ).map((slug) => ({ slug, name: categoryLabelOf(slug) }));
+    return {
+      q: query,
+      listings: page.items,
+      listingsTotal: page.total,
+      sellers: [...sellers.values()].slice(0, 5),
+      categories,
+    };
+  }
+
   constructor() {
     getStoredListings();
     getStoredUsers();
@@ -240,7 +318,9 @@ export class MockApiClient implements ApiClient {
       listings = listings.filter(
         (l) =>
           l.title.toLowerCase().includes(q) ||
-          l.description.toLowerCase().includes(q)
+          l.description.toLowerCase().includes(q) ||
+          (l.seller?.name || '').toLowerCase().includes(q) ||
+          categoryLabelOf(l.category).toLowerCase().includes(q)
       );
     }
 

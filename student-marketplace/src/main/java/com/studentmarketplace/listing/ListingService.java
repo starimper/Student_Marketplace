@@ -7,7 +7,6 @@ import com.studentmarketplace.common.Exceptions.ConflictException;
 import com.studentmarketplace.common.Exceptions.ForbiddenException;
 import com.studentmarketplace.common.Exceptions.NotFoundException;
 import com.studentmarketplace.common.PageResponse;
-import com.studentmarketplace.config.CacheConfig;
 import com.studentmarketplace.listing.ListingDtos.Detail;
 import com.studentmarketplace.listing.ListingDtos.Request;
 import com.studentmarketplace.listing.ListingDtos.Summary;
@@ -20,8 +19,6 @@ import com.studentmarketplace.purchase.PurchaseRepository;
 import com.studentmarketplace.security.AppUserPrincipal;
 import com.studentmarketplace.user.User;
 import com.studentmarketplace.user.UserRepository;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -68,7 +65,6 @@ public class ListingService {
 
     // ---------- reading ----------
 
-    @Cacheable(CacheConfig.LISTINGS)
     @Transactional(readOnly = true)
     public PageResponse<Summary> search(AppUserPrincipal me, String q, Long categoryId, Integer minPrice,
                                         Integer maxPrice, Long sellerId, ListingStatus status, Pageable pageable) {
@@ -85,7 +81,6 @@ public class ListingService {
     }
 
     /** All listings of the logged-in seller, in every status. */
-    @Cacheable(CacheConfig.LISTINGS)
     @Transactional(readOnly = true)
     public PageResponse<Summary> mine(AppUserPrincipal me, ListingStatus status, Pageable pageable) {
         Set<ListingStatus> statuses = status == null ? null : Set.of(status);
@@ -94,7 +89,6 @@ public class ListingService {
                 sanitize(pageable)));
     }
 
-    @Cacheable(CacheConfig.LISTING_DETAILS)
     @Transactional(readOnly = true)
     public Detail get(AppUserPrincipal me, String id) {
         Listing listing = find(id);
@@ -106,7 +100,6 @@ public class ListingService {
 
     // ---------- seller actions ----------
 
-    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public Detail create(AppUserPrincipal me, Request request) {
         User seller = activeUser(me);
@@ -118,7 +111,6 @@ public class ListingService {
         return ListingMapper.detail(listing, List.of());
     }
 
-    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public Detail update(AppUserPrincipal me, String id, Request request) {
         Listing listing = ownedAndChangeable(me, id);
@@ -129,7 +121,6 @@ public class ListingService {
     }
 
     /** The seller may switch between AVAILABLE and RESERVED. SOLD comes only from a purchase, HIDDEN only from the job. */
-    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public Detail changeStatus(AppUserPrincipal me, String id, ListingStatus status) {
         if (status != ListingStatus.AVAILABLE && status != ListingStatus.RESERVED) {
@@ -143,7 +134,6 @@ public class ListingService {
     }
 
     /** "Still for sale": restarts the 30-day clock and un-hides the listing. */
-    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public Detail confirm(AppUserPrincipal me, String id) {
         Listing listing = ownedAndChangeable(me, id);
@@ -151,7 +141,6 @@ public class ListingService {
         return detail(listing);
     }
 
-    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public void delete(AppUserPrincipal me, String id) {
         Listing listing = listings.findById(id)

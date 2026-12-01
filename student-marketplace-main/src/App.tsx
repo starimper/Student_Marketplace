@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useSearchParams } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
+import { AdminRoute } from './auth/AdminRoute';
 import { ToastProvider } from './components/ui/Toast';
 import { Layout } from './components/layout/Layout';
 
@@ -15,8 +16,10 @@ import { Favorites } from './pages/Favorites';
 import { Profile } from './pages/Profile';
 import { SellerProfile } from './pages/SellerProfile';
 import { Reviews } from './pages/Reviews';
+import { Feed } from './pages/Feed';
 import { NotFound } from './pages/NotFound';
 import { AiAssistant } from './pages/AiAssistant';
+import { AdminPanel } from './pages/AdminPanel';
 
 const AppContent: React.FC = () => {
   const location = useLocation();
@@ -38,6 +41,22 @@ const AppContent: React.FC = () => {
     }
   };
 
+  // The TikTok-style feed is full-screen, so it is rendered without the header and bottom nav.
+  if (location.pathname === '/feed') {
+    return (
+      <Routes>
+        <Route
+          path="/feed"
+          element={
+            <ProtectedRoute>
+              <Feed />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+    );
+  }
+
   if (isPublicPage) {
     return (
       <Routes>
@@ -53,7 +72,7 @@ const AppContent: React.FC = () => {
           path="/"
           element={
             <ProtectedRoute>
-              <Catalog searchQuery={searchQuery} />
+              <Catalog searchQuery={searchQuery} onSearchChange={handleSearchChange} />
             </ProtectedRoute>
           }
         />
@@ -127,6 +146,14 @@ const AppContent: React.FC = () => {
             <ProtectedRoute>
               <Profile />
             </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminPanel />
+            </AdminRoute>
           }
         />
         <Route path="*" element={<NotFound />} />

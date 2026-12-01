@@ -1,14 +1,15 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Heart, PlusCircle, Package, User, Sparkles } from 'lucide-react';
+import { Home, Heart, PlusCircle, PlaySquare, User, Sparkles } from 'lucide-react';
 import { strings } from '../../i18n/strings';
 
 export const BottomNav: React.FC = () => {
+  // "My items" stays reachable from the profile menu; the slot goes to the TikTok-style feed.
   const navItems = [
     { to: '/', label: strings.nav.home, icon: Home },
+    { to: '/feed', label: strings.nav.feed, icon: PlaySquare },
+    { to: '/listings/new', label: strings.nav.post, icon: PlusCircle, highlight: true },
     { to: '/favorites', label: strings.nav.favorites, icon: Heart },
-    { to: '/listings/new', label: 'Post', icon: PlusCircle, highlight: true },
-    { to: '/my-listings', label: 'My items', icon: Package },
     { to: '/profile', label: strings.nav.profile, icon: User },
     { to: '/ai', label: 'AI', icon: Sparkles },
   ];

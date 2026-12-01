@@ -1,3 +1,4 @@
+import { strings } from '../../i18n/strings';
 import React, { useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { Lightbox } from './Lightbox';
@@ -25,7 +26,7 @@ export const Gallery: React.FC<GalleryProps> = ({ images, title }) => {
         <SafeImage
           src={null}
           alt={`${title} — no photos`}
-          fallbackLabel="No photos yet"
+          fallbackLabel={strings.misc.noPhotos}
           iconClassName="w-10 h-10"
         />
       </div>
@@ -127,7 +128,7 @@ export const Gallery: React.FC<GalleryProps> = ({ images, title }) => {
           <SafeImage
             src={activeImage}
             alt={`${title} - photo ${activeIndex + 1}`}
-            fallbackLabel="Photo unavailable"
+            fallbackLabel={strings.misc.photoUnavailable}
             iconClassName="w-9 h-9"
             className="w-full h-full object-cover select-none transition-transform duration-200"
             style={{
@@ -148,7 +149,7 @@ export const Gallery: React.FC<GalleryProps> = ({ images, title }) => {
             setIsLightboxOpen(true);
           }}
           aria-label="Expand photo"
-          className="absolute top-3 right-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink-950/55 text-white backdrop-blur-sm transition-colors hover:bg-ink-950/75 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950"
+          className="absolute top-3 right-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-night-950/55 text-white backdrop-blur-sm transition-colors hover:bg-night-950/75 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-night-950"
         >
           <Maximize2 className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -157,7 +158,7 @@ export const Gallery: React.FC<GalleryProps> = ({ images, title }) => {
         {hasMultiple && (
           <span
             aria-live="polite"
-            className="absolute bottom-3 right-3 z-10 rounded-full bg-ink-950/65 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm [font-variant-numeric:tabular-nums]"
+            className="absolute bottom-3 right-3 z-10 rounded-full bg-night-950/65 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm [font-variant-numeric:tabular-nums]"
           >
             {activeIndex + 1} / {images.length}
           </span>

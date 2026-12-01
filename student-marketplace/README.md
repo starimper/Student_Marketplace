@@ -2,7 +2,7 @@
 
 Java 21, Spring Boot 3.3, PostgreSQL. Built from the Task 9 database plan.
 
-> **Status: built and tested.** `mvn verify` → BUILD SUCCESS, 24 tests
+> **Status: built and tested.** `mvn verify` → BUILD SUCCESS, 44 tests
 > (unit, integration and the full `/api/client` contract on H2 with all Flyway migrations).
 
 ## Run
@@ -14,12 +14,14 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 # 2. Real setup (PostgreSQL + daily DB backup)
 cp .env.example .env      # then edit the secrets
 docker compose up --build
+
+# 3. High availability: two PostgreSQL nodes, automatic failover
+docker compose -f docker-compose.ha.yml up -d --build
 ```
 
 - Swagger UI (try every endpoint): http://localhost:8080/swagger-ui.html
 - Health check: http://localhost:8080/actuator/health
-- Manual requests: `http/marketplace.http` (open it in IntelliJ or VS Code with the REST Client; run top to bottom, tokens are stored automatically)
-- Tests: `mvn verify` (unit, integration, and the full client contract on H2; 42 tests)
+- Tests: `mvn verify` (unit, integration, and the full client contract on H2; 44 tests)
 
 ## High-availability database
 
@@ -92,7 +94,8 @@ controller  ->  service (@Transactional, business rules)  ->  repository (Spring
 | SQL: Available listings older than 30 days | `GET /api/admin/reports/stale-listings?days=30` |
 | Decision: remind at 30 days, hide at 37 days | `StaleListingService`, nightly at 03:00, or `POST /api/admin/jobs/stale-listings` |
 | Seller confirms "still for sale" | `POST /api/listings/{id}/confirm` (any edit also confirms) |
-| Problem "no automatic backup" | `db-backup` service in `docker-compose.yml`, `scripts/backup-photos.sh` |
+| Problem "no automatic backup" | `db-backup` service in `docker-compose.yml` and `docker-compose.ha.yml`, `scripts/backup-photos.sh` |
+| Requirement "backup database, automatic switch if the primary is down" | `docker-compose.ha.yml`: Patroni + synchronous standby + multi-host JDBC URL |
 | Price history, data vs information | not stored (also "still to improve" in the plan) |
 
 ## Endpoints
@@ -128,24 +131,6 @@ Errors are RFC 7807 JSON (`{"status":409,"detail":"..."}`); validation errors al
 - **Concurrency:** the buy transaction locks the listing row; `@Version` on listings stops silent overwrites.
 - **Performance:** `open-in-view: false`; the search uses an entity graph (seller and category in the same query), main photos are loaded with one extra query per page (no N+1), batch fetching is on, indexes match the filters (status, category, seller, price, last_updated), page size is limited to 50, sort fields are whitelisted, categories and photo files are cached.
 - **Stateless JWT:** no session store, easy to scale. Trade-off: a deactivated account's old token still works for reading until it expires (default 60 minutes). Write actions (create listing, buy) check the account in the database, so a banned user cannot publish or buy.
-
-## Caching
-
-`config/CacheConfig` sets up a Caffeine `CacheManager` (max 1000 entries per cache, 10-minute
-TTL, hit/miss statistics). The caches are `categories`, `users`, `client-users`, `listings` and
-`listing-details`; every write evicts the affected caches, and `TransactionAwareCacheManagerProxy`
-keeps puts/evictions out of a rolled-back transaction. Listing search keys include the sort order,
-because `PageRequest.equals()` ignores it.
-
-`CacheLoggingAspect` makes cache activity visible in the console:
-
-```
-CACHE MISS  CategoryService.listActive() -> loaded, stored in 'categories'
-CACHE HIT   CategoryService.listActive() <- 'categories'
-CACHE EVICT ListingService.create(..) -> listings, listing-details
-```
-
-The configured caches are also listed at http://localhost:8080/actuator/caches.
 
 ## Connecting the React frontend
 

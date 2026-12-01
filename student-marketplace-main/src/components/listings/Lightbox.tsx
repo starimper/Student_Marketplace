@@ -254,7 +254,7 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, startIndex, onClose 
       aria-label="Photo viewer"
       tabIndex={-1}
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-[100] flex flex-col bg-ink-950/95 text-white outline-none"
+      className="fixed inset-0 z-[100] flex flex-col bg-night-950/95 text-white outline-none"
       style={{
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
@@ -270,7 +270,7 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, startIndex, onClose 
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-night-950"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -341,7 +341,7 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, startIndex, onClose 
                 onClick={() => goTo(imageIndex)}
                 aria-label={`Go to photo ${imageIndex + 1}`}
                 aria-current={imageIndex === index ? 'true' : undefined}
-                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition-opacity focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950 ${
+                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition-opacity focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-night-950 ${
                   imageIndex === index
                     ? 'border-white opacity-100'
                     : 'border-white/20 opacity-60 hover:opacity-100'

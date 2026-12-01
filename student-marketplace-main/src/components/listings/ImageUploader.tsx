@@ -1,3 +1,4 @@
+import { strings } from '../../i18n/strings';
 import React, { useRef, useState } from 'react';
 import { UploadCloud, X, Star, Loader2 } from 'lucide-react';
 import { resizeImageToDataUrl } from '../../utils/validation';
@@ -102,10 +103,10 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                 <UploadCloud className="w-6 h-6" />
               </div>
               <div className="text-sm font-medium text-slate-700">
-                <span className="text-indigo-600 underline">Click to upload</span> or drag and drop
+                <span className="text-indigo-600 underline">{strings.misc.clickToUpload}</span> {strings.misc.orDragDrop}
               </div>
               <p className="text-xs text-slate-400">
-                JPG, PNG, or WebP up to 5 MB ({images.length}/{maxImages} uploaded)
+                {strings.misc.uploadHint.replace('{n}', String(images.length)).replace('{max}', String(maxImages))}
               </p>
             </>
           )}
@@ -140,7 +141,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                   <button
                     type="button"
                     onClick={() => makeCover(index)}
-                    title="Make cover image"
+                    title={strings.misc.makeCover}
                     className="p-1.5 bg-white text-slate-800 rounded-lg text-xs hover:bg-slate-100 transition-colors"
                   >
                     Set Cover
@@ -149,7 +150,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                 <button
                   type="button"
                   onClick={() => removeImage(index)}
-                  title="Remove image"
+                  title={strings.misc.removeImage}
                   className="p-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                 >
                   <X className="w-4 h-4" />

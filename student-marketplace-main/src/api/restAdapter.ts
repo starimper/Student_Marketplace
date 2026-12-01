@@ -9,22 +9,38 @@ import {
   Paged,
   Review,
   ReviewQuery,
+  AdminApi,
+  AdminCategoryInput,
+  AdminListing,
+  AdminListingStatus,
+  AdminRole,
+  AdminSummary,
+  AdminUser,
+  CategoryInfo,
+  SearchResult,
+  SpringPage,
   SellerProfile,
   UpdateListingInput,
   User,
 } from './types';
 export class RestApiClient implements ApiClient {
   private baseUrl: string;
+  /** "/api": the admin and category endpoints live next to /api/client. */
+  private rootUrl: string;
 
   constructor(baseUrl?: string) {
     this.baseUrl = baseUrl || import.meta.env.VITE_API_BASE_URL || '/api/client';
+    this.rootUrl = this.baseUrl.replace(/\/client\/?$/, '');
   }
 
-  private async request<T>(path: string, options?: RequestInit & { skipAuthExpire?: boolean }): Promise<T> {
+  private async request<T>(
+    path: string,
+    options?: RequestInit & { skipAuthExpire?: boolean; root?: boolean }
+  ): Promise<T> {
     const token = getAccessToken();
-    const { skipAuthExpire, ...init } = options || {};
+    const { skipAuthExpire, root, ...init } = options || {};
 
-    const res = await fetch(`${this.baseUrl}${path}`, {
+    const res = await fetch(`${root ? this.rootUrl : this.baseUrl}${path}`, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
@@ -74,6 +90,67 @@ export class RestApiClient implements ApiClient {
   async me(): Promise<User> {
     return this.request<User>('/auth/me');
   }
+
+  async search(q: string): Promise<SearchResult> {
+    return this.request<SearchResult>(`/search?q=${encodeURIComponent(q)}`);
+  }
+
+  async getCategories(): Promise<CategoryInfo[]> {
+    return this.request<CategoryInfo[]>('/categories', { root: true });
+  }
+
+  /** /api/admin/** — the server checks the ADMIN role on every call (403 for students). */
+  admin: AdminApi = {
+    summary: () => this.request<AdminSummary>('/admin/reports/summary', { root: true }),
+    users: (page = 0) =>
+      this.request<SpringPage<AdminUser>>(`/admin/users?page=${page}&size=50&sort=id`, { root: true }),
+    setUserActive: (id: number, active: boolean) =>
+      this.request<AdminUser>(`/admin/users/${id}/active`, {
+        root: true,
+        method: 'PATCH',
+        body: JSON.stringify({ active }),
+      }),
+    setUserRole: (id: number, role: AdminRole) =>
+      this.request<AdminUser>(`/admin/users/${id}/role`, {
+        root: true,
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      }),
+    categories: () => this.request<CategoryInfo[]>('/admin/categories', { root: true }),
+    createCategory: (data: AdminCategoryInput) =>
+      this.request<CategoryInfo>('/admin/categories', {
+        root: true,
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    updateCategory: (id: number, data: AdminCategoryInput) =>
+      this.request<CategoryInfo>(`/admin/categories/${id}`, {
+        root: true,
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    setCategoryActive: (id: number, active: boolean) =>
+      this.request<CategoryInfo>(`/admin/categories/${id}/active`, {
+        root: true,
+        method: 'PATCH',
+        body: JSON.stringify({ active }),
+      }),
+    deleteCategory: (id: number) =>
+      this.request<void>(`/admin/categories/${id}`, { root: true, method: 'DELETE' }),
+    listings: (q = '', status: AdminListingStatus | '' = '', page = 0) => {
+      const params = new URLSearchParams({ page: String(page), size: '50' });
+      if (q) params.set('q', q);
+      if (status) params.set('status', status);
+      return this.request<SpringPage<AdminListing>>(`/admin/listings?${params}`, { root: true });
+    },
+    setListingStatus: (id: string, status: AdminListingStatus) =>
+      this.request<AdminListing>(`/admin/listings/${id}/status?status=${status}`, {
+        root: true,
+        method: 'PATCH',
+      }),
+    deleteListing: (id: string) =>
+      this.request<void>(`/admin/listings/${id}`, { root: true, method: 'DELETE' }),
+  };
 
   async getListings(query?: ListingQuery): Promise<Paged<Listing>> {
     const params = new URLSearchParams();

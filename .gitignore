@@ -38,3 +38,6 @@ data/photos/*
 *.log
 npm-debug.log*
 yarn-debug.log*
+
+# start.sh backend log
+backend-log.txt

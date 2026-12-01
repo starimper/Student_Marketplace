@@ -8,6 +8,7 @@ import { isValidEmail } from '../utils/validation';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useToast } from '../components/ui/Toast';
+import { PreferencesSwitcher } from '../components/layout/PreferencesSwitcher';
 
 export const Login: React.FC = () => {
   const [tab, setTab] = useState<'signin' | 'signup'>('signin');
@@ -54,10 +55,10 @@ export const Login: React.FC = () => {
     try {
       if (tab === 'signin') {
         await signIn(email, password);
-        toast.success('Signed in successfully!');
+        toast.success(strings.auth.signedIn);
       } else {
         await signUp(name, email, password);
-        toast.success('Account created!');
+        toast.success(strings.auth.accountCreated);
       }
       navigate(from, { replace: true });
     } catch (err: any) {
@@ -72,7 +73,7 @@ export const Login: React.FC = () => {
     setError(null);
     try {
       await signIn('demo.student@kbtu.kz', 'Demo12345!');
-      toast.success('Signed in as Demo Student!');
+      toast.success(strings.auth.demoSignedIn);
       navigate(from, { replace: true });
     } catch {
       // Fallback
@@ -83,7 +84,10 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="absolute right-4 top-4">
+        <PreferencesSwitcher />
+      </div>
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <div className="inline-flex w-14 h-14 rounded-2xl bg-indigo-600 text-white items-center justify-center shadow-lg shadow-indigo-100 mb-4">
           <GraduationCap className="w-8 h-8" />

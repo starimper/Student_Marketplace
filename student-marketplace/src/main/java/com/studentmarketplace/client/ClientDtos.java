@@ -80,8 +80,21 @@ public final class ClientDtos {
     public record StatusRequest(@NotBlank String status) {
     }
 
+    /** role: "student" or "admin"; the frontend uses it only to show or hide the admin panel link. */
     public record UserDto(String id, String name, String email, String avatarUrl, String faculty, Integer year,
-                          String telegram, boolean emailVerified) {
+                          String telegram, boolean emailVerified, String role) {
+    }
+
+    // ---- Global search: listings, sellers and categories in one request ----
+
+    public record SellerHit(String id, String name, String faculty, String avatarUrl, long activeListings) {
+    }
+
+    public record CategoryHit(String slug, String name, String description) {
+    }
+
+    public record SearchResult(String q, List<ListingDto> listings, long listingsTotal,
+                               List<SellerHit> sellers, List<CategoryHit> categories) {
     }
 
     /** Fields that are missing stay unchanged. */

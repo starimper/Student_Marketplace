@@ -62,4 +62,7 @@ public interface ListingRepository extends JpaRepository<Listing, String>, JpaSp
 
     /** Seller profile counters: active and sold listings. */
     long countBySellerIdAndStatus(Long sellerId, ListingStatus status);
+
+    /** A category that still has listings cannot be deleted (foreign key); the admin deactivates it instead. */
+    boolean existsByCategoryId(Long categoryId);
 }

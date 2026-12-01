@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { strings } from '../../i18n/strings';
 import { Link, useLocation } from 'react-router-dom';
 import { Sparkles, X, Maximize2 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
@@ -20,13 +21,13 @@ export const AiAssistantButton: React.FC = () => {
           <div className="flex items-center justify-between bg-indigo-600 px-4 py-3 text-white">
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5" />
-              <span className="font-semibold">AI-ассистент</span>
+              <span className="font-semibold">{strings.ai.button}</span>
             </div>
             <div className="flex items-center gap-1">
               <Link
                 to="/ai"
                 onClick={() => setOpen(false)}
-                title="Открыть на весь экран"
+                title={strings.ai.fullscreen}
                 className="rounded-lg p-1.5 hover:bg-white/20"
               >
                 <Maximize2 className="h-4 w-4" />
@@ -34,7 +35,7 @@ export const AiAssistantButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                title="Закрыть"
+                title={strings.ai.close}
                 className="rounded-lg p-1.5 hover:bg-white/20"
               >
                 <X className="h-4 w-4" />
@@ -47,11 +48,11 @@ export const AiAssistantButton: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label="AI-ассистент"
+        aria-label={strings.ai.button}
         className="fixed z-50 right-4 bottom-20 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-3 text-white font-semibold shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-colors"
       >
         {open ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
-        <span className="hidden sm:inline">{open ? 'Закрыть' : 'AI-ассистент'}</span>
+        <span className="hidden sm:inline">{open ? strings.ai.close : strings.ai.button}</span>
       </button>
     </>
   );

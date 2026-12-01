@@ -1,5 +1,8 @@
 # Student Marketplace
 
+> **Final build for the defense.** Run `./start.sh` from this folder. Who did what: `CONTRIBUTIONS_RU.md`. How AI was used: `AI_USAGE.md`.
+> Features: catalog, listings with photos and time-based discounts, reviews, TikTok-style feed (`/feed`), AI assistant (`/ai`), dark mode and RU / KZ / EN languages (header switchers), high-availability PostgreSQL (`student-marketplace/docker-compose.ha.yml`).
+
 A university campus marketplace: students buy and sell textbooks, electronics, dorm essentials,
 furniture, clothes and sports gear. Sellers have public profiles with reviews, 🎓 rating badges and
 trust statistics.
@@ -11,6 +14,17 @@ student-marketplace/        Spring Boot backend (Java 21, PostgreSQL, Flyway, JW
 student-marketplace-main/   React + Vite frontend (TypeScript, Tailwind, React Router v7)
 data/photos/                Uploaded listing photos (runtime data, not committed)
 ```
+
+## Admin panel, global search, languages (exam requirements)
+
+| Requirement | Where |
+| --- | --- |
+| **Admin panel** (CRUD + roles) | `/admin` page (`src/pages/AdminPanel.tsx`), visible only when `/api/client/auth/me` returns `role: "admin"` (`AdminRoute`). Tabs: overview (stats), users (block/unblock, make admin/student), categories (create, read, update, activate/deactivate, delete), listings (search, hide/restore, delete). Server side: `/api/admin/**` requires `ROLE_ADMIN` (URL rule in `SecurityConfig` + `@PreAuthorize` on `AdminController`) — a student gets **403**. |
+| **Search across 3 data types** | `GET /api/client/search?q=` (`ClientSearchService`) returns listings (title, description, seller name, category name), sellers (name, faculty) and categories (name, slug, description). The catalog shows matching categories and sellers above the listing results. |
+| **EN + RU + KZ** | `src/i18n/en.ts`, `ru.ts`, `kk.ts` (same keys, checked by `strings.test.ts`); switcher in the header. |
+
+`./start.sh` creates an administrator on first run: `admin@kbtu.kz`, password = `ADMIN_PASSWORD` in `student-marketplace/.env`.
+If you already have a `.env`, add `ADMIN_EMAIL=admin@kbtu.kz` and `ADMIN_PASSWORD=<strong password>` there yourself.
 
 ## How the frontend picks its data source
 

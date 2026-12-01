@@ -2,8 +2,172 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---- Theme tokens (light) — Tailwind colors read these, see tailwind.config.js ---- */
 :root {
-  --ink: #16213A;
+  --c-ink-default: 22 33 58;
+  --c-ink-50: 247 248 252;
+  --c-ink-100: 238 241 247;
+  --c-ink-200: 226 230 239;
+  --c-ink-300: 203 210 224;
+  --c-ink-400: 154 164 184;
+  --c-ink-500: 111 123 145;
+  --c-ink-600: 85 97 118;
+  --c-ink-700: 63 74 94;
+  --c-ink-800: 43 53 72;
+  --c-ink-900: 27 36 54;
+  --c-ink-950: 17 24 39;
+  --c-cobalt-50: 238 242 255;
+  --c-cobalt-100: 221 229 255;
+  --c-cobalt-200: 191 207 255;
+  --c-cobalt-300: 147 174 255;
+  --c-sun-50: 255 248 225;
+  --c-sun-100: 255 239 194;
+  --c-sun-200: 255 224 138;
+  --c-sun-300: 255 210 77;
+  --c-mint-50: 232 251 244;
+  --c-mint-100: 201 245 230;
+  --c-mint-200: 149 234 205;
+  --c-mint-300: 92 217 175;
+  --c-coral-50: 253 236 236;
+  --c-coral-100: 251 213 214;
+  --c-coral-200: 247 170 173;
+  --c-coral-300: 241 122 127;
+  --c-primary-50: 238 242 255;
+  --c-primary-100: 221 229 255;
+  --c-primary-200: 191 207 255;
+  --c-primary-300: 147 174 255;
+  --c-indigo-50: 238 242 255;
+  --c-indigo-100: 221 229 255;
+  --c-indigo-200: 191 207 255;
+  --c-indigo-300: 147 174 255;
+  --c-slate-50: 247 248 252;
+  --c-slate-100: 238 241 247;
+  --c-slate-200: 226 230 239;
+  --c-slate-300: 203 210 224;
+  --c-slate-400: 154 164 184;
+  --c-slate-500: 111 123 145;
+  --c-slate-600: 85 97 118;
+  --c-slate-700: 63 74 94;
+  --c-slate-800: 43 53 72;
+  --c-slate-900: 27 36 54;
+  --c-slate-950: 17 24 39;
+  --c-emerald-50: 232 251 244;
+  --c-emerald-100: 201 245 230;
+  --c-emerald-200: 149 234 205;
+  --c-emerald-300: 92 217 175;
+  --c-red-50: 253 236 236;
+  --c-red-100: 251 213 214;
+  --c-red-200: 247 170 173;
+  --c-red-300: 241 122 127;
+  --c-chalk: 244 246 251;
+  --c-surface: 255 255 255;
+  color-scheme: light;
+}
+
+/* ---- Dark theme: toggled by the `dark` class on <html> (ThemeToggle) ---- */
+.dark {
+  --c-ink-default: 236 239 245;
+  --c-ink-50: 17 22 34;
+  --c-ink-100: 24 30 45;
+  --c-ink-200: 37 45 63;
+  --c-ink-300: 55 65 86;
+  --c-ink-400: 100 111 133;
+  --c-ink-500: 138 148 168;
+  --c-ink-600: 165 174 192;
+  --c-ink-700: 196 203 217;
+  --c-ink-800: 220 225 235;
+  --c-ink-900: 236 239 245;
+  --c-ink-950: 246 248 251;
+  --c-cobalt-50: 23 32 70;
+  --c-cobalt-100: 29 42 92;
+  --c-cobalt-200: 39 56 122;
+  --c-cobalt-300: 58 85 176;
+  --c-sun-50: 43 35 10;
+  --c-sun-100: 58 47 13;
+  --c-sun-200: 87 69 17;
+  --c-sun-300: 122 96 21;
+  --c-mint-50: 14 42 34;
+  --c-mint-100: 18 56 45;
+  --c-mint-200: 24 80 63;
+  --c-mint-300: 31 107 83;
+  --c-coral-50: 46 21 23;
+  --c-coral-100: 61 27 30;
+  --c-coral-200: 90 37 41;
+  --c-coral-300: 122 48 53;
+  --c-primary-50: 23 32 70;
+  --c-primary-100: 29 42 92;
+  --c-primary-200: 39 56 122;
+  --c-primary-300: 58 85 176;
+  --c-indigo-50: 23 32 70;
+  --c-indigo-100: 29 42 92;
+  --c-indigo-200: 39 56 122;
+  --c-indigo-300: 58 85 176;
+  --c-slate-50: 17 22 34;
+  --c-slate-100: 24 30 45;
+  --c-slate-200: 37 45 63;
+  --c-slate-300: 55 65 86;
+  --c-slate-400: 100 111 133;
+  --c-slate-500: 138 148 168;
+  --c-slate-600: 165 174 192;
+  --c-slate-700: 196 203 217;
+  --c-slate-800: 220 225 235;
+  --c-slate-900: 236 239 245;
+  --c-slate-950: 246 248 251;
+  --c-emerald-50: 14 42 34;
+  --c-emerald-100: 18 56 45;
+  --c-emerald-200: 24 80 63;
+  --c-emerald-300: 31 107 83;
+  --c-red-50: 46 21 23;
+  --c-red-100: 61 27 30;
+  --c-red-200: 90 37 41;
+  --c-red-300: 122 48 53;
+  --c-chalk: 11 15 25;
+  --c-surface: 21 27 40;
+  color-scheme: dark;
+}
+
+/* Cards written as bg-white become dark surfaces in the dark theme. */
+.dark .bg-white,
+.dark .hover\:bg-white:hover {
+  background-color: rgb(var(--c-surface));
+}
+
+/* Accent text stays readable on dark backgrounds. */
+.dark .text-cobalt-600, .dark .hover\:text-cobalt-600:hover, .dark .group:hover .group-hover\:text-cobalt-600 { color: #7F9CFF; }
+.dark .text-cobalt-700, .dark .hover\:text-cobalt-700:hover, .dark .group:hover .group-hover\:text-cobalt-700 { color: #93AEFF; }
+.dark .text-cobalt-800, .dark .hover\:text-cobalt-800:hover, .dark .group:hover .group-hover\:text-cobalt-800 { color: #BFCFFF; }
+.dark .text-cobalt-900, .dark .hover\:text-cobalt-900:hover, .dark .group:hover .group-hover\:text-cobalt-900 { color: #DDE5FF; }
+.dark .text-indigo-600, .dark .hover\:text-indigo-600:hover, .dark .group:hover .group-hover\:text-indigo-600 { color: #7F9CFF; }
+.dark .text-indigo-700, .dark .hover\:text-indigo-700:hover, .dark .group:hover .group-hover\:text-indigo-700 { color: #93AEFF; }
+.dark .text-indigo-800, .dark .hover\:text-indigo-800:hover, .dark .group:hover .group-hover\:text-indigo-800 { color: #BFCFFF; }
+.dark .text-indigo-900, .dark .hover\:text-indigo-900:hover, .dark .group:hover .group-hover\:text-indigo-900 { color: #DDE5FF; }
+.dark .text-primary-600, .dark .hover\:text-primary-600:hover, .dark .group:hover .group-hover\:text-primary-600 { color: #7F9CFF; }
+.dark .text-primary-700, .dark .hover\:text-primary-700:hover, .dark .group:hover .group-hover\:text-primary-700 { color: #93AEFF; }
+.dark .text-primary-800, .dark .hover\:text-primary-800:hover, .dark .group:hover .group-hover\:text-primary-800 { color: #BFCFFF; }
+.dark .text-primary-900, .dark .hover\:text-primary-900:hover, .dark .group:hover .group-hover\:text-primary-900 { color: #DDE5FF; }
+.dark .text-mint-600, .dark .hover\:text-mint-600:hover, .dark .group:hover .group-hover\:text-mint-600 { color: #5CD9AF; }
+.dark .text-mint-700, .dark .hover\:text-mint-700:hover, .dark .group:hover .group-hover\:text-mint-700 { color: #5CD9AF; }
+.dark .text-mint-800, .dark .hover\:text-mint-800:hover, .dark .group:hover .group-hover\:text-mint-800 { color: #95EACD; }
+.dark .text-mint-900, .dark .hover\:text-mint-900:hover, .dark .group:hover .group-hover\:text-mint-900 { color: #C9F5E6; }
+.dark .text-emerald-600, .dark .hover\:text-emerald-600:hover, .dark .group:hover .group-hover\:text-emerald-600 { color: #5CD9AF; }
+.dark .text-emerald-700, .dark .hover\:text-emerald-700:hover, .dark .group:hover .group-hover\:text-emerald-700 { color: #5CD9AF; }
+.dark .text-emerald-800, .dark .hover\:text-emerald-800:hover, .dark .group:hover .group-hover\:text-emerald-800 { color: #95EACD; }
+.dark .text-emerald-900, .dark .hover\:text-emerald-900:hover, .dark .group:hover .group-hover\:text-emerald-900 { color: #C9F5E6; }
+.dark .text-coral-600, .dark .hover\:text-coral-600:hover, .dark .group:hover .group-hover\:text-coral-600 { color: #F17A7F; }
+.dark .text-coral-700, .dark .hover\:text-coral-700:hover, .dark .group:hover .group-hover\:text-coral-700 { color: #F17A7F; }
+.dark .text-coral-800, .dark .hover\:text-coral-800:hover, .dark .group:hover .group-hover\:text-coral-800 { color: #F7AAAD; }
+.dark .text-coral-900, .dark .hover\:text-coral-900:hover, .dark .group:hover .group-hover\:text-coral-900 { color: #FBD5D6; }
+.dark .text-red-600, .dark .hover\:text-red-600:hover, .dark .group:hover .group-hover\:text-red-600 { color: #F17A7F; }
+.dark .text-red-700, .dark .hover\:text-red-700:hover, .dark .group:hover .group-hover\:text-red-700 { color: #F17A7F; }
+.dark .text-red-800, .dark .hover\:text-red-800:hover, .dark .group:hover .group-hover\:text-red-800 { color: #F7AAAD; }
+.dark .text-red-900, .dark .hover\:text-red-900:hover, .dark .group:hover .group-hover\:text-red-900 { color: #FBD5D6; }
+.dark .text-sun-600, .dark .hover\:text-sun-600:hover, .dark .group:hover .group-hover\:text-sun-600 { color: #FFD24D; }
+.dark .text-sun-700, .dark .hover\:text-sun-700:hover, .dark .group:hover .group-hover\:text-sun-700 { color: #FFD24D; }
+.dark .text-sun-800, .dark .hover\:text-sun-800:hover, .dark .group:hover .group-hover\:text-sun-800 { color: #FFE08A; }
+.dark .text-sun-900, .dark .hover\:text-sun-900:hover, .dark .group:hover .group-hover\:text-sun-900 { color: #FFEFC2; }
+
+:root {
+  --ink: rgb(var(--c-ink-default));
   --chalk: #F4F6FB;
   --surface: #FFFFFF;
   --cobalt: #2344D8;
@@ -48,7 +212,8 @@
 @layer components {
   /* The one loud element of the card: a physical-looking price tag with a hole. */
   .price-tag {
-    @apply relative inline-flex items-baseline gap-1 rounded-xl py-1.5 pl-7 pr-3.5 font-display text-base font-bold text-ink shadow-sm;
+    @apply relative inline-flex items-baseline gap-1 rounded-xl py-1.5 pl-7 pr-3.5 font-display text-base font-bold shadow-sm;
+    color: #16213A; /* dark text on the yellow tag in both themes */
     background-color: var(--sun);
   }
 
@@ -84,4 +249,32 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .animate-feed-heart {
+    animation: feed-heart 0.8s ease-out forwards;
+  }
+  .animate-feed-sheet {
+    animation: feed-sheet 0.22s ease-out;
+  }
+}
+
+@keyframes feed-heart {
+  0% { transform: scale(0.3); opacity: 0; }
+  25% { transform: scale(1.15); opacity: 1; }
+  60% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.3) translateY(-40px); opacity: 0; }
+}
+
+@keyframes feed-sheet {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }

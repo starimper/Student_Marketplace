@@ -43,6 +43,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
                         // the catalog of the frontend can be browsed without logging in (contact data is hidden then)
                         .requestMatchers(HttpMethod.GET, "/api/client/listings", "/api/client/listings/*").permitAll()
+                        // global search (listings, sellers, categories) is public like the catalog
+                        .requestMatchers(HttpMethod.GET, "/api/client/search").permitAll()
+                        // Spring forwards errors to /error; without this a logged-in student who is denied
+                        // the admin API would see 401 instead of the correct 403 Forbidden
+                        .requestMatchers("/error").permitAll()
                         // photos are loaded by <img> tags, which cannot send a token; hidden listings are still protected in PhotoService
                         .requestMatchers(HttpMethod.GET, "/api/listings/*/photos/*/content").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()

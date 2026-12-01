@@ -91,16 +91,16 @@ export const Reviews: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto py-4 sm:py-6 space-y-8">
       {/* Header */}
-      <div className="bg-gradient-to-r from-indigo-900 to-indigo-700 text-white rounded-3xl p-6 sm:p-8 shadow-sm">
+      <div className="bg-gradient-to-r from-[#1B2C75] to-[#1C36B4] text-white rounded-3xl p-6 sm:p-8 shadow-sm">
         <div className="max-w-2xl space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/20 text-white backdrop-blur-sm">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Campus Community Trust</span>
+            <span>{strings.misc.communityTrust}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Student Seller Reviews & Ratings
           </h1>
-          <p className="text-sm text-indigo-100">
+          <p className="text-sm text-white/80">
             Transparent peer-to-peer ratings powered by graduation caps 🎓. Buy and sell with trusted university peers.
           </p>
         </div>

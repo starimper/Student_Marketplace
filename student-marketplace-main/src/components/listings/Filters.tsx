@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { SlidersHorizontal, X, ArrowUpDown, Check } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { SlidersHorizontal, X, ArrowUpDown, Check, PlaySquare } from 'lucide-react';
 import { Category, Condition } from '../../api/types';
 import { strings } from '../../i18n/strings';
 import { Button } from '../ui/Button';
+import { categoryLabel, useCategories } from '../../hooks/useCategories';
 
 export interface FilterState {
   category?: Category;
@@ -19,15 +21,6 @@ interface FiltersProps {
   totalResults?: number;
 }
 
-const CATEGORIES: { key: Category; label: string }[] = [
-  { key: 'textbooks', label: strings.catalog.categories.textbooks },
-  { key: 'electronics', label: strings.catalog.categories.electronics },
-  { key: 'furniture', label: strings.catalog.categories.furniture },
-  { key: 'clothes', label: strings.catalog.categories.clothes },
-  { key: 'dorm_home', label: strings.catalog.categories.dorm_home },
-  { key: 'sports', label: strings.catalog.categories.sports },
-  { key: 'other', label: strings.catalog.categories.other },
-];
 
 const CONDITIONS: { key: Condition; label: string }[] = [
   { key: 'new', label: strings.catalog.conditions.new },
@@ -47,7 +40,10 @@ export const Filters: React.FC<FiltersProps> = ({
   onClear,
   totalResults,
 }) => {
+  const location = useLocation();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const categories = useCategories();
+  const CATEGORIES = categories.map((c) => ({ key: c.slug as Category, label: categoryLabel(c.slug, c.name) }));
 
   // The panel is a bottom sheet on phones; lock the page behind it while open.
   useEffect(() => {
@@ -63,7 +59,7 @@ export const Filters: React.FC<FiltersProps> = ({
   if (filters.category) {
     activeChips.push({
       key: 'category',
-      label: strings.catalog.categories[filters.category],
+      label: categoryLabel(filters.category),
     });
   }
   if (filters.condition) {
@@ -149,7 +145,7 @@ export const Filters: React.FC<FiltersProps> = ({
                 aria-pressed={isActive}
                 className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-cobalt-500 focus-visible:ring-offset-1 ${
                   isActive
-                    ? 'bg-ink-900 text-white'
+                    ? 'bg-night-900 text-white'
                     : 'bg-ink-100 text-ink-700 hover:bg-ink-200'
                 }`}
               >
@@ -237,7 +233,7 @@ export const Filters: React.FC<FiltersProps> = ({
             aria-expanded={isPanelOpen}
             aria-controls="filter-panel"
           >
-            Filters
+            {strings.catalog.filters}
             {hasActiveFilters && (
               <span className="ml-1 inline-flex items-center justify-center rounded-full bg-white/20 px-1.5 text-[11px] font-bold">
                 {activeChips.length}
@@ -254,6 +250,14 @@ export const Filters: React.FC<FiltersProps> = ({
 
         {/* Sort select */}
         <div className="flex items-center gap-2 ml-auto">
+          <Link
+            to={`/feed${location.search}`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm bg-night-900 text-white rounded-lg font-semibold hover:bg-night-800 focus-visible:ring-2 focus-visible:ring-cobalt-500"
+            title={strings.nav.feed}
+          >
+            <PlaySquare className="w-3.5 h-3.5" />
+            {strings.nav.feed}
+          </Link>
           <label htmlFor="catalog-sort" className="sr-only">
             {strings.catalog.sortBy}
           </label>
@@ -312,7 +316,7 @@ export const Filters: React.FC<FiltersProps> = ({
       {isPanelOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex items-end">
           <div
-            className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-night-950/50 backdrop-blur-sm"
             onClick={() => setIsPanelOpen(false)}
             aria-hidden="true"
           />
@@ -323,12 +327,12 @@ export const Filters: React.FC<FiltersProps> = ({
             className="relative w-full max-h-[85vh] overflow-y-auto rounded-t-4xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
           >
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-ink-900">Filters</h2>
+              <h2 className="text-base font-bold text-ink-900">{strings.catalog.filters}</h2>
               <button
                 type="button"
                 onClick={() => setIsPanelOpen(false)}
                 className="p-1.5 rounded-lg text-ink-400 hover:text-ink-700 hover:bg-chalk focus-visible:ring-2 focus-visible:ring-cobalt-500"
-                aria-label="Close filters"
+                aria-label={strings.catalog.closeFilters}
               >
                 <X className="w-5 h-5" />
               </button>

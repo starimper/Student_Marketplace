@@ -10,6 +10,17 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:10}
+      # Failover: a dead connection is discarded and HikariCP waits up to 30 s for the
+      # promoted standby instead of failing the request immediately.
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:30000}
+      validation-timeout: 5000
+      keepalive-time: 30000
+      max-lifetime: 1800000
+  flyway:
+    # A rolling restart or a cold start may find the Patroni cluster still electing a leader;
+    # retry for ~150 s instead of failing the whole application.
+    connect-retries: 30
+    connect-retries-interval: 5s
   jpa:
     open-in-view: false            # no lazy loading in controllers: every query is planned in the service layer
     hibernate:
@@ -47,7 +58,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,caches   # /actuator/caches lists the caches configured in CacheConfig
+        include: health,info
 
 springdoc:
   swagger-ui:

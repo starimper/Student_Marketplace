@@ -1,3 +1,4 @@
+import { strings } from '../../i18n/strings';
 import React from 'react';
 import { Edit2, Trash2, ShoppingBag } from 'lucide-react';
 import { Review } from '../../api/types';
@@ -62,8 +63,8 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
                 type="button"
                 onClick={() => onEdit(review)}
                 className="p-1.5 text-ink-400 hover:text-cobalt-700 hover:bg-cobalt-50 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-cobalt-500"
-                title="Edit review"
-                aria-label="Edit review"
+                title={strings.misc.editReview}
+                aria-label={strings.misc.editReview}
               >
                 <Edit2 className="w-4 h-4" />
               </button>
@@ -73,8 +74,8 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
                 type="button"
                 onClick={() => onDelete(review)}
                 className="p-1.5 text-ink-400 hover:text-coral-600 hover:bg-coral-50 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-cobalt-500"
-                title="Delete review"
-                aria-label="Delete review"
+                title={strings.misc.deleteReview}
+                aria-label={strings.misc.deleteReview}
               >
                 <Trash2 className="w-4 h-4" />
               </button>

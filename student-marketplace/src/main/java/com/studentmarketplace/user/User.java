@@ -95,6 +95,10 @@ public class User {
         this.active = active;
     }
 
+    public void setRole(Role role) {
+        this.role = role;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

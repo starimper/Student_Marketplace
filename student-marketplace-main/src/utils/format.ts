@@ -1,4 +1,7 @@
-import { strings } from '../i18n/strings';
+import { currentLang, strings } from '../i18n/strings';
+
+/** Date locale of the selected interface language. */
+const DATE_LOCALE = { en: 'en-US', ru: 'ru-RU', kk: 'kk-KZ' }[currentLang];
 
 export function formatPrice(price: number): string {
   if (price === 0) {
@@ -23,7 +26,7 @@ export function formatDate(isoString: string): string {
       const [y, m, d] = isoString.split('-').map(Number);
       const day = new Date(y, m - 1, d);
       if (isNaN(day.getTime())) return '';
-      return new Intl.DateTimeFormat('en-US', {
+      return new Intl.DateTimeFormat(DATE_LOCALE, {
         month: 'short',
         day: 'numeric',
         year: day.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
@@ -40,14 +43,14 @@ export function formatDate(isoString: string): string {
       const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
       if (diffHours === 0) {
         const diffMins = Math.floor(diffMs / (1000 * 60));
-        return diffMins <= 1 ? 'Just now' : `${diffMins}m ago`;
+        return diffMins <= 1 ? strings.dates.justNow : strings.dates.minutesAgo.replace('{n}', String(diffMins));
       }
-      return `${diffHours}h ago`;
+      return strings.dates.hoursAgo.replace('{n}', String(diffHours));
     }
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffDays === 1) return strings.dates.yesterday;
+    if (diffDays < 7) return strings.dates.daysAgo.replace('{n}', String(diffDays));
 
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat(DATE_LOCALE, {
       month: 'short',
       day: 'numeric',
       year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,

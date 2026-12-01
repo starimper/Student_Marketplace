@@ -35,9 +35,12 @@ public final class ListingSpecifications {
             }
             if (q != null && !q.isBlank()) {
                 String pattern = "%" + escapeLike(q.trim().toLowerCase(Locale.ROOT)) + "%";
+                // a buyer may type a word from the title, the description, the seller's name or the category
                 predicates.add(cb.or(
                         cb.like(cb.lower(root.<String>get("title")), pattern, '\\'),
-                        cb.like(cb.lower(root.<String>get("description")), pattern, '\\')));
+                        cb.like(cb.lower(root.<String>get("description")), pattern, '\\'),
+                        cb.like(cb.lower(root.get("seller").<String>get("displayName")), pattern, '\\'),
+                        cb.like(cb.lower(root.get("category").<String>get("name")), pattern, '\\')));
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
@@ -56,7 +59,7 @@ public final class ListingSpecifications {
                 : cb.equal(root.get("condition"), condition);
     }
 
-    private static String escapeLike(String s) {
+    public static String escapeLike(String s) {
         return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

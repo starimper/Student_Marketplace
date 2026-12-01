@@ -55,6 +55,7 @@ final class ClientMapper {
 
     static UserDto user(User u, boolean includeEmail) {
         return new UserDto(u.getPublicId(), u.getDisplayName(), includeEmail ? u.getUniversityEmail() : null,
-                u.getAvatarUrl(), u.getFaculty(), u.getStudyYear(), u.getTelegram(), u.isEmailVerified());
+                u.getAvatarUrl(), u.getFaculty(), u.getStudyYear(), u.getTelegram(), u.isEmailVerified(),
+                u.getRole().name().toLowerCase(java.util.Locale.ROOT));
     }
 }
