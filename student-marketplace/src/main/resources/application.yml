@@ -47,7 +47,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,caches   # /actuator/caches lists the caches configured in CacheConfig
 
 springdoc:
   swagger-ui:

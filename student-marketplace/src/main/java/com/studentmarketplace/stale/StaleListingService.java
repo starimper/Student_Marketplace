@@ -1,10 +1,12 @@
 package com.studentmarketplace.stale;
 
 import com.studentmarketplace.config.AppProperties;
+import com.studentmarketplace.config.CacheConfig;
 import com.studentmarketplace.listing.DiscountService;
 import com.studentmarketplace.listing.Listing;
 import com.studentmarketplace.listing.ListingRepository;
 import com.studentmarketplace.listing.ListingStatus;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,8 @@ public class StaleListingService {
         this.clock = clock;
     }
 
+    /** Hiding listings changes what buyers see, so every cached search/detail is dropped. */
+    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public StaleJobResult runOnce() {
         LocalDate today = LocalDate.now(clock);

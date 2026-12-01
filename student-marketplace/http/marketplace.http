@@ -1,0 +1,754 @@
+# ============================================================================
+# Student Marketplace - manual HTTP requests
+#
+# Start the backend first:
+#   .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev
+#
+# Then run the requests from top to bottom. The first run creates the test
+# accounts; later runs can skip the three "register" requests (a duplicate
+# e-mail returns 409, and the login requests below fill the tokens again).
+#
+# Tokens and ids are stored in client.global by the response handlers.
+# Watch the application console for CACHE MISS / CACHE HIT / CACHE EVICT lines.
+# ============================================================================
+
+@baseUrl = http://localhost:8080
+@password = Password123
+
+@sellerEmail = seller@kbtu.kz
+@buyerEmail = buyer@kbtu.kz
+@buyer2Email = buyer2@kbtu.kz
+@adminEmail = admin@kbtu.kz
+@adminPassword = Admin12345!
+
+
+# ============================================================================
+# 1. Health, documentation and cache endpoint
+# ============================================================================
+
+### Health
+GET {{baseUrl}}/actuator/health
+
+### OpenAPI document
+GET {{baseUrl}}/v3/api-docs
+
+### Swagger UI (open in a browser)
+GET {{baseUrl}}/swagger-ui.html
+
+
+# ============================================================================
+# 2. Registration (first run only) and login
+# ============================================================================
+
+### Register the seller (main API)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{password}}",
+  "displayName": "Seller Student"
+}
+
+> {%
+    if (response.status === 201) {
+      client.global.set("sellerToken", response.body.token);
+      client.global.set("sellerId", response.body.user.id);
+    }
+%}
+
+### Register the buyer (main API)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{buyerEmail}}",
+  "password": "{{password}}",
+  "displayName": "Buyer Student"
+}
+
+> {%
+    if (response.status === 201) {
+      client.global.set("buyerToken", response.body.token);
+      client.global.set("buyerId", response.body.user.id);
+    }
+%}
+
+### Register a second buyer for the "already sold" check
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{buyer2Email}}",
+  "password": "{{password}}",
+  "displayName": "Second Buyer"
+}
+
+> {%
+    if (response.status === 201) {
+      client.global.set("buyer2Token", response.body.token);
+      client.global.set("buyer2Id", response.body.user.id);
+    }
+%}
+
+### Login seller
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{password}}"
+}
+
+> {%
+    client.global.set("sellerToken", response.body.token);
+    client.global.set("sellerId", response.body.user.id);
+%}
+
+### Login buyer
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{buyerEmail}}",
+  "password": "{{password}}"
+}
+
+> {%
+    client.global.set("buyerToken", response.body.token);
+    client.global.set("buyerId", response.body.user.id);
+%}
+
+### Login second buyer
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{buyer2Email}}",
+  "password": "{{password}}"
+}
+
+> {%
+    client.global.set("buyer2Token", response.body.token);
+    client.global.set("buyer2Id", response.body.user.id);
+%}
+
+### Login administrator (created on startup by AdminBootstrap)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+> {%
+    client.global.set("adminToken", response.body.token);
+%}
+
+### Frontend login as the seller (the same JWT, the shape the React app uses)
+POST {{baseUrl}}/api/client/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{password}}"
+}
+
+> {%
+    client.global.set("sellerToken", response.body.token);
+    client.global.set("sellerPublicId", response.body.user.id);
+%}
+
+### Frontend login as the buyer
+POST {{baseUrl}}/api/client/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{buyerEmail}}",
+  "password": "{{password}}"
+}
+
+> {%
+    client.global.set("buyerToken", response.body.token);
+    client.global.set("buyerPublicId", response.body.user.id);
+%}
+
+### Current user (main API)
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{sellerToken}}
+
+### Current user (frontend contract)
+GET {{baseUrl}}/api/client/auth/me
+Authorization: Bearer {{buyerToken}}
+
+
+# ============================================================================
+# 3. Categories and cache visibility
+# ============================================================================
+
+### Active categories - first call: CACHE MISS
+GET {{baseUrl}}/api/categories
+
+> {%
+    // Books is index 0 on a fresh database; its slug is "textbooks".
+    client.global.set("categoryId", response.body[0].id);
+    client.global.set("categorySlug", response.body[0].slug);
+%}
+
+### Active categories again - CACHE HIT
+GET {{baseUrl}}/api/categories
+
+### All categories (administrator, second cache key)
+GET {{baseUrl}}/api/admin/categories
+Authorization: Bearer {{adminToken}}
+
+### Cache endpoint (requires a token; lists all configured caches)
+GET {{baseUrl}}/actuator/caches
+Authorization: Bearer {{adminToken}}
+
+
+# ============================================================================
+# 4. Main API: create, read, search and update a listing
+# ============================================================================
+
+### Create a listing - CACHE EVICT
+POST {{baseUrl}}/api/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Calculus textbook",
+  "description": "Good condition, no notes",
+  "priceKzt": 4500,
+  "categoryId": {{categoryId}}
+}
+
+> {%
+    client.global.set("listingId", response.body.id);
+%}
+
+### Open the listing - first call: CACHE MISS
+GET {{baseUrl}}/api/listings/{{listingId}}
+Authorization: Bearer {{buyerToken}}
+
+### Open the same listing again - CACHE HIT (same user + same id)
+GET {{baseUrl}}/api/listings/{{listingId}}
+Authorization: Bearer {{buyerToken}}
+
+### Search by keyword - first call: CACHE MISS
+GET {{baseUrl}}/api/listings?q=Calculus&page=0&size=20
+Authorization: Bearer {{buyerToken}}
+
+### Same search again - CACHE HIT
+GET {{baseUrl}}/api/listings?q=Calculus&page=0&size=20
+Authorization: Bearer {{buyerToken}}
+
+### Price ascending - different key (custom Pageable key generator)
+GET {{baseUrl}}/api/listings?sort=priceKzt,asc&page=0&size=20
+Authorization: Bearer {{buyerToken}}
+
+### Price descending - different key, not a false cache hit
+GET {{baseUrl}}/api/listings?sort=priceKzt,desc&page=0&size=20
+Authorization: Bearer {{buyerToken}}
+
+### Illegal sort field -> 400
+GET {{baseUrl}}/api/listings?sort=passwordHash
+Authorization: Bearer {{buyerToken}}
+
+### My listings (seller)
+GET {{baseUrl}}/api/listings/mine
+Authorization: Bearer {{sellerToken}}
+
+### Update the listing - CACHE EVICT
+PUT {{baseUrl}}/api/listings/{{listingId}}
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Calculus textbook (8th edition)",
+  "description": "Good condition, no notes",
+  "priceKzt": 4000,
+  "categoryId": {{categoryId}}
+}
+
+### Read after update - CACHE MISS and the new price
+GET {{baseUrl}}/api/listings/{{listingId}}
+Authorization: Bearer {{buyerToken}}
+
+### Reserve the listing
+PATCH {{baseUrl}}/api/listings/{{listingId}}/status
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "status": "RESERVED"
+}
+
+### SOLD cannot be set from this endpoint -> 400
+PATCH {{baseUrl}}/api/listings/{{listingId}}/status
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "status": "SOLD"
+}
+
+### Back to AVAILABLE
+PATCH {{baseUrl}}/api/listings/{{listingId}}/status
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "status": "AVAILABLE"
+}
+
+### "Still for sale": restart the 30-day clock
+POST {{baseUrl}}/api/listings/{{listingId}}/confirm
+Authorization: Bearer {{sellerToken}}
+
+
+# ============================================================================
+# 5. Photos of the main listing
+# ============================================================================
+
+### Upload http/sample.png - CACHE EVICT
+POST {{baseUrl}}/api/listings/{{listingId}}/photos
+Authorization: Bearer {{sellerToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="sample.png"
+Content-Type: image/png
+
+< ./sample.png
+--WebAppBoundary--
+
+> {%
+    client.global.set("photoId", response.body.id);
+%}
+
+### The photo is public (no token, as in an <img> tag)
+GET {{baseUrl}}/api/listings/{{listingId}}/photos/{{photoId}}/content
+
+### Detail now contains the photo
+GET {{baseUrl}}/api/listings/{{listingId}}
+Authorization: Bearer {{buyerToken}}
+
+### Delete the photo - CACHE EVICT
+DELETE {{baseUrl}}/api/listings/{{listingId}}/photos/{{photoId}}
+Authorization: Bearer {{sellerToken}}
+
+### Deleted photo -> 404
+GET {{baseUrl}}/api/listings/{{listingId}}/photos/{{photoId}}/content
+
+
+# ============================================================================
+# 6. Purchase transaction
+# ============================================================================
+
+### A seller cannot buy his own listing -> 400
+POST {{baseUrl}}/api/listings/{{listingId}}/purchase
+Authorization: Bearer {{sellerToken}}
+
+### The buyer purchases it -> 201, listing becomes SOLD
+POST {{baseUrl}}/api/listings/{{listingId}}/purchase
+Authorization: Bearer {{buyerToken}}
+
+> {%
+    client.global.set("purchaseId", response.body.id);
+%}
+
+### The second buyer is too late -> 409
+POST {{baseUrl}}/api/listings/{{listingId}}/purchase
+Authorization: Bearer {{buyer2Token}}
+
+### The detail shows SOLD (cached entry was evicted by the purchase)
+GET {{baseUrl}}/api/listings/{{listingId}}
+Authorization: Bearer {{buyer2Token}}
+
+### My purchases
+GET {{baseUrl}}/api/purchases/mine
+Authorization: Bearer {{buyerToken}}
+
+### My sales
+GET {{baseUrl}}/api/purchases/sales
+Authorization: Bearer {{sellerToken}}
+
+### A sold listing cannot be edited -> 409
+PUT {{baseUrl}}/api/listings/{{listingId}}
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Changed after sale",
+  "priceKzt": 1,
+  "categoryId": {{categoryId}}
+}
+
+### A sold listing cannot be deleted -> 409
+DELETE {{baseUrl}}/api/listings/{{listingId}}
+Authorization: Bearer {{sellerToken}}
+
+### Administrator sees all purchases
+GET {{baseUrl}}/api/admin/purchases?page=0&size=20
+Authorization: Bearer {{adminToken}}
+
+
+# ============================================================================
+# 7. Frontend contract (/api/client): create a listing with a data-URL image
+# ============================================================================
+
+### Create a listing as the seller - CACHE EVICT
+POST {{baseUrl}}/api/client/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Desk lamp",
+  "description": "Warm light, works perfectly",
+  "price": 3500,
+  "category": "{{categorySlug}}",
+  "condition": "good",
+  "images": [
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+  ],
+  "contact": "@seller_tg"
+}
+
+> {%
+    client.global.set("clientListingId", response.body.id);
+%}
+
+### Public catalog search - first call: CACHE MISS
+GET {{baseUrl}}/api/client/listings?q=Desk
+
+### Same public search again - CACHE HIT
+GET {{baseUrl}}/api/client/listings?q=Desk
+
+### Public detail: the seller's contact must be hidden
+GET {{baseUrl}}/api/client/listings/{{clientListingId}}
+
+### Logged-in detail: contact is visible (different cache key)
+GET {{baseUrl}}/api/client/listings/{{clientListingId}}
+Authorization: Bearer {{buyerToken}}
+
+### Same logged-in detail again - CACHE HIT
+GET {{baseUrl}}/api/client/listings/{{clientListingId}}
+Authorization: Bearer {{buyerToken}}
+
+### Update the frontend listing - CACHE EVICT
+PUT {{baseUrl}}/api/client/listings/{{clientListingId}}
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Desk lamp",
+  "description": "Warm light, works perfectly",
+  "price": 3000,
+  "category": "{{categorySlug}}",
+  "condition": "like_new",
+  "contact": "@seller_tg"
+}
+
+### Read after update - CACHE MISS and the new price
+GET {{baseUrl}}/api/client/listings/{{clientListingId}}
+
+### Mark it sold outside the app
+PATCH {{baseUrl}}/api/client/listings/{{clientListingId}}/status
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "status": "sold"
+}
+
+### Sold items disappear from the public catalog
+GET {{baseUrl}}/api/client/listings?q=Desk
+
+### Put it back on sale
+PATCH {{baseUrl}}/api/client/listings/{{clientListingId}}/status
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "status": "active"
+}
+
+
+# ============================================================================
+# 8. Profiles and favorites
+# ============================================================================
+
+### My profile (seller)
+GET {{baseUrl}}/api/client/users/me
+Authorization: Bearer {{sellerToken}}
+
+### Edit my profile - CACHE EVICT for user and listing caches
+PATCH {{baseUrl}}/api/client/users/me
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "name": "Seller Student",
+  "faculty": "IT",
+  "year": 3,
+  "telegram": "@seller_tg"
+}
+
+### Read my profile again - CACHE MISS after the eviction
+GET {{baseUrl}}/api/client/users/me
+Authorization: Bearer {{sellerToken}}
+
+### Read it once more - CACHE HIT
+GET {{baseUrl}}/api/client/users/me
+Authorization: Bearer {{sellerToken}}
+
+### Another user's profile: no e-mail for the buyer
+GET {{baseUrl}}/api/client/users/{{sellerPublicId}}
+Authorization: Bearer {{buyerToken}}
+
+### Listings of that seller
+GET {{baseUrl}}/api/client/users/{{sellerPublicId}}/listings
+Authorization: Bearer {{buyerToken}}
+
+### Add the listing to favorites -> true
+POST {{baseUrl}}/api/client/users/me/favorites/{{clientListingId}}/toggle
+Authorization: Bearer {{buyerToken}}
+
+### Favorite state
+GET {{baseUrl}}/api/client/users/me/favorites/{{clientListingId}}
+Authorization: Bearer {{buyerToken}}
+
+### Favorite listings
+GET {{baseUrl}}/api/client/users/me/favorites
+Authorization: Bearer {{buyerToken}}
+
+### Remove it from favorites -> false
+POST {{baseUrl}}/api/client/users/me/favorites/{{clientListingId}}/toggle
+Authorization: Bearer {{buyerToken}}
+
+### Delete the frontend listing - CACHE EVICT
+DELETE {{baseUrl}}/api/client/listings/{{clientListingId}}
+Authorization: Bearer {{sellerToken}}
+
+### Deleted listing -> 404
+GET {{baseUrl}}/api/client/listings/{{clientListingId}}
+
+
+# ============================================================================
+# 9. Administrator actions
+# ============================================================================
+
+### All users
+GET {{baseUrl}}/api/admin/users?page=0&size=20
+Authorization: Bearer {{adminToken}}
+
+### Deactivate the seller - CACHE EVICT
+PATCH {{baseUrl}}/api/admin/users/{{sellerId}}/active
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "active": false
+}
+
+### A deactivated account can no longer log in -> 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{password}}"
+}
+
+### Reactivate the seller - CACHE EVICT
+PATCH {{baseUrl}}/api/admin/users/{{sellerId}}/active
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "active": true
+}
+
+### Log in again -> 200 (and refresh the token)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{password}}"
+}
+
+> {%
+    client.global.set("sellerToken", response.body.token);
+%}
+
+### Create a category - CACHE EVICT
+POST {{baseUrl}}/api/admin/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "HTTP demo {{$timestamp}}",
+  "description": "Created from marketplace.http"
+}
+
+> {%
+    client.global.set("newCategoryId", response.body.id);
+%}
+
+### Rename the category - CACHE EVICT (it changes categoryName in cached listings)
+PUT {{baseUrl}}/api/admin/categories/{{newCategoryId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "HTTP demo {{$timestamp}} edited",
+  "description": "Renamed from marketplace.http"
+}
+
+### Deactivate the category
+PATCH {{baseUrl}}/api/admin/categories/{{newCategoryId}}/active
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "active": false
+}
+
+### Activate it again
+PATCH {{baseUrl}}/api/admin/categories/{{newCategoryId}}/active
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "active": true
+}
+
+### Public category list after the evictions - CACHE MISS
+GET {{baseUrl}}/api/categories
+
+### Summary report
+GET {{baseUrl}}/api/admin/reports/summary
+Authorization: Bearer {{adminToken}}
+
+### Stale listings report
+GET {{baseUrl}}/api/admin/reports/stale-listings?days=30
+Authorization: Bearer {{adminToken}}
+
+### Run the nightly stale-listing job now - CACHE EVICT
+POST {{baseUrl}}/api/admin/jobs/stale-listings
+Authorization: Bearer {{adminToken}}
+
+
+# ============================================================================
+# 10. Validation and access-rule examples
+# ============================================================================
+
+### Price must be greater than 0 -> 400
+POST {{baseUrl}}/api/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Free lamp",
+  "priceKzt": 0,
+  "categoryId": {{categoryId}}
+}
+
+### Price must be a whole number -> 400
+POST {{baseUrl}}/api/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Decimal price",
+  "priceKzt": 12.5,
+  "categoryId": {{categoryId}}
+}
+
+### Title is too short -> 400 with an errors object
+POST {{baseUrl}}/api/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "ab",
+  "priceKzt": 1000,
+  "categoryId": {{categoryId}}
+}
+
+### Create a throwaway listing for the status check
+POST {{baseUrl}}/api/client/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Throwaway listing",
+  "price": 100,
+  "category": "{{categorySlug}}",
+  "condition": "good"
+}
+
+> {%
+    client.global.set("validationListingId", response.body.id);
+%}
+
+### Unknown category -> 400
+POST {{baseUrl}}/api/client/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Something",
+  "price": 100,
+  "category": "nope",
+  "condition": "good"
+}
+
+### External image URL is not accepted -> 400
+POST {{baseUrl}}/api/client/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Something",
+  "price": 100,
+  "category": "other",
+  "condition": "new",
+  "images": ["https://example.com/a.png"]
+}
+
+### Empty JSON -> 400 (validation errors)
+POST {{baseUrl}}/api/client/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{}
+
+### Unknown frontend status -> 400
+PATCH {{baseUrl}}/api/client/listings/{{validationListingId}}/status
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "status": "lost"
+}
+
+### Delete the throwaway listing
+DELETE {{baseUrl}}/api/client/listings/{{validationListingId}}
+Authorization: Bearer {{sellerToken}}
+
+### Unknown listing -> 404
+GET {{baseUrl}}/api/listings/L-9999
+Authorization: Bearer {{buyerToken}}
+
+### Unknown frontend listing -> 404
+GET {{baseUrl}}/api/client/listings/L-9999
+
+### Main listing search without a token -> 401
+GET {{baseUrl}}/api/listings
+
+### Public frontend catalog works without a token -> 200
+GET {{baseUrl}}/api/client/listings

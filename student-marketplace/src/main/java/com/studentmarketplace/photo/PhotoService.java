@@ -5,10 +5,12 @@ import com.studentmarketplace.common.Exceptions.ConflictException;
 import com.studentmarketplace.common.Exceptions.ForbiddenException;
 import com.studentmarketplace.common.Exceptions.NotFoundException;
 import com.studentmarketplace.config.AppProperties;
+import com.studentmarketplace.config.CacheConfig;
 import com.studentmarketplace.listing.Listing;
 import com.studentmarketplace.listing.ListingRepository;
 import com.studentmarketplace.listing.ListingStatus;
 import com.studentmarketplace.security.AppUserPrincipal;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -39,6 +41,7 @@ public class PhotoService {
         this.clock = clock;
     }
 
+    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public PhotoResponse add(AppUserPrincipal me, String listingId, MultipartFile file) {
         Listing listing = ownedListing(me, listingId);
@@ -61,6 +64,7 @@ public class PhotoService {
         }
     }
 
+    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public void delete(AppUserPrincipal me, String listingId, Long photoId) {
         ownedListing(me, listingId);

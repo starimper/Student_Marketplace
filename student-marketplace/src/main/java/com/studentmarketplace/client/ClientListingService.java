@@ -11,6 +11,7 @@ import com.studentmarketplace.common.Exceptions.ConflictException;
 import com.studentmarketplace.common.Exceptions.ForbiddenException;
 import com.studentmarketplace.common.Exceptions.NotFoundException;
 import com.studentmarketplace.config.AppProperties;
+import com.studentmarketplace.config.CacheConfig;
 import com.studentmarketplace.listing.DiscountMode;
 import com.studentmarketplace.listing.DiscountService;
 import com.studentmarketplace.listing.Listing;
@@ -25,6 +26,8 @@ import com.studentmarketplace.photo.PhotoStorage;
 import com.studentmarketplace.security.AppUserPrincipal;
 import com.studentmarketplace.user.User;
 import com.studentmarketplace.user.UserRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -85,6 +88,7 @@ public class ClientListingService {
 
     // ---------- reading ----------
 
+    @Cacheable(CacheConfig.LISTINGS)
     @Transactional
     public ListingPage search(AppUserPrincipal me, String q, String category, String condition, Integer minPrice,
                               Integer maxPrice, String sort, Integer page, Integer pageSize, String baseUrl) {
@@ -106,6 +110,7 @@ public class ClientListingService {
                 result.getTotalElements(), pageNumber, size);
     }
 
+    @Cacheable(CacheConfig.LISTING_DETAILS)
     @Transactional
     public ListingDto get(AppUserPrincipal me, String id, String baseUrl) {
         Listing listing = find(id);
@@ -118,6 +123,7 @@ public class ClientListingService {
 
     // ---------- seller actions ----------
 
+    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public ListingDto create(AppUserPrincipal me, ListingRequest request, String baseUrl) {
         User seller = users.findById(me.id()).filter(User::isActive)
@@ -136,6 +142,7 @@ public class ClientListingService {
         return assemble(List.of(listing), true, baseUrl).get(0);
     }
 
+    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public ListingDto update(AppUserPrincipal me, String id, ListingRequest request, String baseUrl) {
         Listing listing = ownedAndChangeable(me, id);
@@ -156,6 +163,7 @@ public class ClientListingService {
     }
 
     /** {"status":"sold"}: the seller sold the item outside the app. {"status":"active"}: back on sale. */
+    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public ListingDto setStatus(AppUserPrincipal me, String id, String status, String baseUrl) {
         Listing listing = ownedAndChangeable(me, id);
@@ -171,6 +179,7 @@ public class ClientListingService {
         return assemble(List.of(listing), true, baseUrl).get(0);
     }
 
+    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public void delete(AppUserPrincipal me, String id) {
         listingService.delete(me, id);

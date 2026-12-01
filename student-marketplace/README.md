@@ -18,7 +18,40 @@ docker compose up --build
 
 - Swagger UI (try every endpoint): http://localhost:8080/swagger-ui.html
 - Health check: http://localhost:8080/actuator/health
-- Tests: `mvn verify` (unit, integration, and the full client contract on H2; 24 tests)
+- Manual requests: `http/marketplace.http` (open it in IntelliJ or VS Code with the REST Client; run top to bottom, tokens are stored automatically)
+- Tests: `mvn verify` (unit, integration, and the full client contract on H2; 42 tests)
+
+## High-availability database
+
+`docker-compose.ha.yml` runs the same backend against a **Patroni-managed PostgreSQL 16 pair**:
+
+```
+etcd ── leader key ──┬── pg1  primary ──WAL──▶ pg2  synchronous standby
+                     │
+                     └── app: jdbc:postgresql://pg1:5432,pg2:5432/...?targetServerType=primary
+```
+
+- The standby is a **synchronous** streaming replica, so a failover does not lose committed
+  transactions.
+- If the primary dies, Patroni promotes the standby in ~10–30 s; the JDBC driver reconnects to
+  the new primary with no application restart. When the old primary returns, `pg_rewind` puts it
+  back as a replica.
+- `db-backup` asks Patroni which node is primary and dumps from it, so backups survive a failover.
+- `patronictl -c /etc/patroni.yml list` (inside `pg1` or `pg2`) shows the cluster state.
+
+Files: `deploy/ha/patroni.Dockerfile`, `deploy/ha/patroni.yml`, `deploy/ha/post-bootstrap.sh`,
+`deploy/ha/backup.sh`. Full guide, failover test and limitations: `deploy/HA.md` in the
+deployment repository (`student-marketplace-main/deploy/HA.md`).
+
+The single-node `docker-compose.yml` is unchanged and still fine for development.
+
+To inspect the nodes in pgAdmin/DBeaver, publish their ports with the dev-only override
+(bound to `127.0.0.1`, never use it in production):
+
+```bash
+docker compose -f docker-compose.ha.yml -f docker-compose.ha.ports.yml up -d
+# pg1 -> localhost:5433, pg2 -> localhost:5434; both show the same `marketplace` database
+```
 
 ## Architecture
 
@@ -95,6 +128,24 @@ Errors are RFC 7807 JSON (`{"status":409,"detail":"..."}`); validation errors al
 - **Concurrency:** the buy transaction locks the listing row; `@Version` on listings stops silent overwrites.
 - **Performance:** `open-in-view: false`; the search uses an entity graph (seller and category in the same query), main photos are loaded with one extra query per page (no N+1), batch fetching is on, indexes match the filters (status, category, seller, price, last_updated), page size is limited to 50, sort fields are whitelisted, categories and photo files are cached.
 - **Stateless JWT:** no session store, easy to scale. Trade-off: a deactivated account's old token still works for reading until it expires (default 60 minutes). Write actions (create listing, buy) check the account in the database, so a banned user cannot publish or buy.
+
+## Caching
+
+`config/CacheConfig` sets up a Caffeine `CacheManager` (max 1000 entries per cache, 10-minute
+TTL, hit/miss statistics). The caches are `categories`, `users`, `client-users`, `listings` and
+`listing-details`; every write evicts the affected caches, and `TransactionAwareCacheManagerProxy`
+keeps puts/evictions out of a rolled-back transaction. Listing search keys include the sort order,
+because `PageRequest.equals()` ignores it.
+
+`CacheLoggingAspect` makes cache activity visible in the console:
+
+```
+CACHE MISS  CategoryService.listActive() -> loaded, stored in 'categories'
+CACHE HIT   CategoryService.listActive() <- 'categories'
+CACHE EVICT ListingService.create(..) -> listings, listing-details
+```
+
+The configured caches are also listed at http://localhost:8080/actuator/caches.
 
 ## Connecting the React frontend
 

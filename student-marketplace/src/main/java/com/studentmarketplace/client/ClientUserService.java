@@ -6,6 +6,7 @@ import com.studentmarketplace.client.ClientDtos.UserPatch;
 import com.studentmarketplace.common.Exceptions.BadRequestException;
 import com.studentmarketplace.common.Exceptions.ForbiddenException;
 import com.studentmarketplace.common.Exceptions.NotFoundException;
+import com.studentmarketplace.config.CacheConfig;
 import com.studentmarketplace.listing.Listing;
 import com.studentmarketplace.listing.ListingRepository;
 import com.studentmarketplace.listing.ListingSpecifications;
@@ -13,6 +14,8 @@ import com.studentmarketplace.listing.ListingStatus;
 import com.studentmarketplace.security.AppUserPrincipal;
 import com.studentmarketplace.user.User;
 import com.studentmarketplace.user.UserRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -37,13 +40,21 @@ public class ClientUserService {
         this.listingService = listingService;
     }
 
-    /** Everyone logged in can see a profile; the e-mail only the user and administrators see. */
+    /**
+     * Everyone logged in can see a profile; the e-mail only the user and administrators see.
+     * The whole argument list is the cache key, so one viewer's DTO (with or without e-mail)
+     * can never be served to another viewer.
+     */
+    @Cacheable(CacheConfig.CLIENT_USERS)
     @Transactional(readOnly = true)
     public UserDto get(AppUserPrincipal me, String userId) {
         User user = resolve(me, userId);
         return ClientMapper.user(user, me.id().equals(user.getId()) || me.isAdmin());
     }
 
+    /** A name or faculty change is also shown in the cached seller block of listings, so those are evicted too. */
+    @CacheEvict(value = {CacheConfig.USERS, CacheConfig.CLIENT_USERS,
+            CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public UserDto patch(AppUserPrincipal me, String userId, UserPatch patch) {
         User user = requireSelf(me, userId);

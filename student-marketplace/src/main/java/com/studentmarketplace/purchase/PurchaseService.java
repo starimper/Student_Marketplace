@@ -5,6 +5,7 @@ import com.studentmarketplace.common.Exceptions.ConflictException;
 import com.studentmarketplace.common.Exceptions.ForbiddenException;
 import com.studentmarketplace.common.Exceptions.NotFoundException;
 import com.studentmarketplace.common.PageResponse;
+import com.studentmarketplace.config.CacheConfig;
 import com.studentmarketplace.listing.DiscountService;
 import com.studentmarketplace.listing.Listing;
 import com.studentmarketplace.listing.ListingRepository;
@@ -12,6 +13,7 @@ import com.studentmarketplace.listing.ListingStatus;
 import com.studentmarketplace.security.AppUserPrincipal;
 import com.studentmarketplace.user.User;
 import com.studentmarketplace.user.UserRepository;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -48,6 +50,7 @@ public class PurchaseService {
      * 1) the listing row is locked (SELECT ... FOR UPDATE), so the second buyer waits and then sees SOLD;
      * 2) UNIQUE (listing_id) in PURCHASES is a last safety net inside the database itself.
      */
+    @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
     @Transactional
     public PurchaseResponse buy(AppUserPrincipal me, String listingId) {
         User buyer = users.findById(me.id())

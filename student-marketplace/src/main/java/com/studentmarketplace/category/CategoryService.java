@@ -5,8 +5,10 @@ import com.studentmarketplace.category.CategoryDtos.Response;
 import com.studentmarketplace.common.Exceptions.BadRequestException;
 import com.studentmarketplace.common.Exceptions.ConflictException;
 import com.studentmarketplace.common.Exceptions.NotFoundException;
+import com.studentmarketplace.config.CacheConfig;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,7 +18,7 @@ import java.util.Locale;
 @Service
 public class CategoryService {
 
-    static final String CACHE = "categories";
+    static final String CACHE = CacheConfig.CATEGORIES;
 
     private final CategoryRepository categories;
 
@@ -25,12 +27,14 @@ public class CategoryService {
     }
 
     /** Read on every page of the app and almost never changed, so it is cached until an administrator edits a category. */
-    @Cacheable(CACHE)
+    @Cacheable(value = CACHE, key = "'active'")
     @Transactional(readOnly = true)
     public List<Response> listActive() {
         return categories.findByActiveTrueOrderByNameAsc().stream().map(Response::from).toList();
     }
 
+    /** Administrator screen: the same table without the "active" filter, cached under its own key. */
+    @Cacheable(value = CACHE, key = "'all'")
     @Transactional(readOnly = true)
     public List<Response> listAll() {
         return categories.findAllByOrderByNameAsc().stream().map(Response::from).toList();
@@ -74,7 +78,11 @@ public class CategoryService {
         return slug;
     }
 
-    @CacheEvict(value = CACHE, allEntries = true)
+    /** A new name is also shown in the cached categoryName of every listing. */
+    @Caching(evict = {
+            @CacheEvict(value = CACHE, allEntries = true),
+            @CacheEvict(value = {CacheConfig.LISTINGS, CacheConfig.LISTING_DETAILS}, allEntries = true)
+    })
     @Transactional
     public Response update(Long id, Request request) {
         Category category = find(id);
