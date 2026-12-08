@@ -20,8 +20,10 @@ public record AppProperties(
     public record Jwt(String secret, @DefaultValue("60") long ttlMinutes) {
     }
 
+    /** mode: "disk" (files under dir) or "db" (bytes in the photo_files table, for hosts without a persistent disk). */
     public record Storage(@DefaultValue("./data/photos") String dir,
-                          @DefaultValue("5") int maxPhotosPerListing) {
+                          @DefaultValue("5") int maxPhotosPerListing,
+                          @DefaultValue("disk") String mode) {
     }
 
     public record Stale(@DefaultValue("30") int remindAfterDays,

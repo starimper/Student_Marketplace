@@ -53,7 +53,10 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                        .requestMatchers("/api/**").authenticated()
+                        // everything outside /api is the React app itself (one-service deployment); its
+                        // pages only show data the API above allows
+                        .anyRequest().permitAll())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 // Order: rate limiter -> JWT -> UsernamePasswordAuthenticationFilter.
                 // The JWT filter is registered first so that it has a known position, which

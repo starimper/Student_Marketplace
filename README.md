@@ -26,6 +26,12 @@ data/photos/                Uploaded listing photos (runtime data, not committed
 `./start.sh` creates an administrator on first run: `admin@kbtu.kz`, password = `ADMIN_PASSWORD` in `student-marketplace/.env`.
 If you already have a `.env`, add `ADMIN_EMAIL=admin@kbtu.kz` and `ADMIN_PASSWORD=<strong password>` there yourself.
 
+## Free hosting (works from any device, 24/7)
+
+`Dockerfile` (repository root) builds the React app into the Spring Boot jar, and `render.yaml` deploys it as one free
+Render web service with a free Neon PostgreSQL. Photos are kept in the database (`PHOTO_STORAGE=db`) because free hosts
+have no persistent disk. Step-by-step guide (in Russian): [`DEPLOY_FREE_RU.md`](DEPLOY_FREE_RU.md).
+
 ## How the frontend picks its data source
 
 The frontend is hybrid, so the same code works locally and on GitHub Pages:

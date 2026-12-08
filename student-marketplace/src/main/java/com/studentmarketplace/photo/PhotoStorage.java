@@ -5,9 +5,11 @@ import com.studentmarketplace.common.Exceptions.NotFoundException;
 import com.studentmarketplace.config.AppProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.PathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -24,8 +26,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Keeps photo files on disk. The database stores only the relative path (LISTING_PHOTOS.file_path).
- * File names are generated here, so a user can never choose a path (no path traversal).
+ * Keeps photo files on disk (default) or, with app.storage.mode=db, as bytes in the photo_files table.
+ * Either way LISTING_PHOTOS.file_path holds the generated name, so a user can never choose a path.
  */
 @Component
 public class PhotoStorage {
@@ -33,9 +35,17 @@ public class PhotoStorage {
     private static final Logger log = LoggerFactory.getLogger(PhotoStorage.class);
 
     private final Path root;
+    private final boolean inDatabase;
+    private final JdbcTemplate jdbc;
 
-    public PhotoStorage(AppProperties props) {
+    public PhotoStorage(AppProperties props, JdbcTemplate jdbc) {
         this.root = Path.of(props.storage().dir()).toAbsolutePath().normalize();
+        this.inDatabase = "db".equalsIgnoreCase(props.storage().mode());
+        this.jdbc = jdbc;
+        if (inDatabase) {
+            log.info("Photos are stored in the database (app.storage.mode=db)");
+            return;
+        }
         try {
             Files.createDirectories(root);
         } catch (IOException e) {
@@ -55,6 +65,14 @@ public class PhotoStorage {
             throw new BadRequestException("Only JPEG, PNG and WebP images are accepted");
         }
         String relative = listingId + "/" + UUID.randomUUID() + "." + extension;
+        if (inDatabase) {
+            try {
+                insert(relative, file.getBytes());
+            } catch (IOException e) {
+                throw new UncheckedIOException("Could not save photo", e);
+            }
+            return relative;
+        }
         Path target = resolve(relative);
         try (InputStream in = file.getInputStream()) {
             Files.createDirectories(target.getParent());
@@ -72,6 +90,10 @@ public class PhotoStorage {
             throw new BadRequestException("Only JPEG, PNG and WebP images are accepted");
         }
         String relative = listingId + "/" + UUID.randomUUID() + "." + extension;
+        if (inDatabase) {
+            insert(relative, data);
+            return relative;
+        }
         Path target = resolve(relative);
         try {
             Files.createDirectories(target.getParent());
@@ -83,6 +105,14 @@ public class PhotoStorage {
     }
 
     public Resource load(String relativePath) {
+        if (inDatabase) {
+            List<byte[]> rows = jdbc.query("SELECT content FROM photo_files WHERE file_path = ?",
+                    (rs, i) -> rs.getBytes(1), relativePath);
+            if (rows.isEmpty()) {
+                throw new NotFoundException("Photo file is missing");
+            }
+            return new ByteArrayResource(rows.get(0));
+        }
         Path path = resolve(relativePath);
         if (!Files.isReadable(path)) {
             throw new NotFoundException("Photo file is missing");
@@ -103,6 +133,10 @@ public class PhotoStorage {
 
     public void deleteQuietly(String relativePath) {
         try {
+            if (inDatabase) {
+                jdbc.update("DELETE FROM photo_files WHERE file_path = ?", relativePath);
+                return;
+            }
             Files.deleteIfExists(resolve(relativePath));
         } catch (IOException | RuntimeException e) {
             log.warn("Could not delete photo file {}: {}", relativePath, e.getMessage());
@@ -125,6 +159,10 @@ public class PhotoStorage {
         } else {
             copy.forEach(this::deleteQuietly);
         }
+    }
+
+    private void insert(String relativePath, byte[] data) {
+        jdbc.update("INSERT INTO photo_files (file_path, content) VALUES (?, ?)", relativePath, data);
     }
 
     private Path resolve(String relativePath) {

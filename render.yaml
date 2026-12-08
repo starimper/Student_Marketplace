@@ -1,0 +1,37 @@
+# Render Blueprint: Dashboard → New → Blueprint → pick this repository.
+# One free web service (site + API). The database is a free Neon PostgreSQL (see DEPLOY_FREE_RU.md).
+services:
+  - type: web
+    name: student-marketplace
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      # Neon → Connection details → "Java" / JDBC, e.g.
+      # jdbc:postgresql://ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@kbtu.kz
+      - key: ADMIN_PASSWORD
+        sync: false
+      # empty = anyone can register; set to kbtu.kz to allow only university e-mails
+      - key: ALLOWED_EMAIL_DOMAIN
+        value: ""
+      - key: PHOTO_STORAGE
+        value: db
+      # optional: AI assistant (https://openrouter.ai/keys)
+      - key: OPENROUTER_API_KEY
+        sync: false

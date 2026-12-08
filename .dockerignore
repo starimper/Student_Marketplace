@@ -1,0 +1,8 @@
+**/node_modules
+**/target
+**/dist
+**/.env
+**/*.log
+.git
+data
+security-testing

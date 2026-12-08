@@ -74,6 +74,8 @@ app:
   storage:
     dir: ${PHOTO_DIR:./data/photos}
     max-photos-per-listing: 5
+    # "disk" keeps files under dir; "db" keeps them in PostgreSQL (free cloud hosts have no persistent disk)
+    mode: ${PHOTO_STORAGE:disk}
   stale:
     remind-after-days: 30
     hide-after-days: 37
